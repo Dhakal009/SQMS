@@ -280,13 +280,13 @@ export default function App() {
 
       {/* ==================== CITIZEN PORTAL VIEW ==================== */}
       {viewMode === 'citizen' ? (
-        <main className="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8 space-y-6 sm:space-y-7">
+        <main className="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8 space-y-6">
           {/* Welcome Intro Banner */}
-          <section className="bg-base-100 border border-base-300 rounded-2xl shadow-xs p-4 sm:p-6">
+          <section className="bg-base-100 border border-base-300 rounded-2xl shadow-xs p-5">
             <div className="flex flex-col xl:flex-row xl:items-center xl:justify-between gap-4 sm:gap-5">
               {/* Left: Icon Badge + Title & Subtitle */}
               <div className="flex items-start sm:items-center gap-3.5 sm:gap-4 min-w-0">
-                <div className="size-11 sm:size-12 rounded-2xl bg-[#0b1f45] text-sky-300 flex items-center justify-center shrink-0 shadow-xs">
+                <div className="size-11 sm:size-12 rounded-2xl bg-primary/10 text-primary flex items-center justify-center shrink-0 shadow-xs">
                   <Landmark className="size-5 sm:size-6" />
                 </div>
                 <div className="min-w-0 space-y-1">
@@ -323,7 +323,7 @@ export default function App() {
           </section>
 
           {/* Service & Category Selector Row */}
-          <div className="relative z-20 bg-base-100 border border-base-300 rounded-2xl shadow-xs p-5 sm:p-6 flex flex-col sm:flex-row items-stretch sm:items-end gap-4">
+          <div className="relative z-20 bg-base-100 border border-base-300 rounded-2xl shadow-xs p-5 flex flex-col sm:flex-row items-stretch sm:items-end gap-4">
             <ServiceSelector service={service} setService={setService} />
             <CategorySelector
               service={service}
@@ -360,11 +360,11 @@ export default function App() {
 
           {/* 4-Card Office Information Grid */}
           <div id="officeCard" className="card bg-base-100 border border-base-300 rounded-2xl shadow-xs overflow-hidden">
-            <div className="bg-[#0b1f45] text-white px-5 py-3.5 flex items-center gap-2.5 font-bold text-xs sm:text-sm">
-              <Landmark className="size-4 text-sky-300" />
+            <div className="bg-base-100 text-base-content border-b border-base-300 px-5 py-4 flex items-center gap-2.5 font-bold text-xs sm:text-sm">
+              <Landmark className="size-4 text-primary" />
               <span>{t('Office Information')}</span>
             </div>
-            <div className="p-5 sm:p-6 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-5 text-xs sm:text-sm">
+            <div className="p-5 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-5 text-xs sm:text-sm">
               <div className="p-4 rounded-2xl bg-base-200/60 border border-base-300 flex items-start gap-3.5">
                 <div className="size-10 rounded-xl bg-primary/10 text-primary flex items-center justify-center shrink-0">
                   <MapPin className="size-5" />
@@ -497,7 +497,7 @@ export default function App() {
               {/* 2-Column Admin Workstation Layout (Sidebar + Main Tab Content) */}
               <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
                 {/* Left Sidebar Navigation */}
-                <aside className="lg:col-span-3 card bg-base-100 border border-base-300 rounded-2xl shadow-xs p-3.5">
+                <aside className="lg:col-span-3 card bg-base-100 border border-base-300 rounded-2xl shadow-xs p-4">
                   <div className="text-xs font-bold uppercase text-base-content/60 px-2.5 pb-2.5 border-b border-base-300">
                     {t('Workstation Console')}
                   </div>
@@ -656,7 +656,7 @@ export default function App() {
       )}
 
       {/* Official Government Footer (No red top border, no Admin Console button) */}
-      <footer id="footerFull" className="bg-[#0b1f45] text-slate-200 border-t border-white/10 mt-10">
+      <footer id="footerFull" className="bg-[#0b1f45] text-slate-200 border-t border-white/10">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-8 text-xs">
           <div className="space-y-2.5">
             <h4 className="font-bold text-white text-sm mb-3">

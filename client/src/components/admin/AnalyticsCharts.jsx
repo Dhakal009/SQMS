@@ -27,8 +27,8 @@ export default function AnalyticsCharts({
   return (
     <div className="space-y-5">
       {/* 4 Summary KPI Cards */}
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
-        <div className="card bg-base-100 border border-base-300 rounded-2xl p-4 shadow-2xs">
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-5">
+        <div className="card bg-base-100 border border-base-300 rounded-2xl p-5 shadow-xs">
           <div className="text-xs font-bold uppercase text-base-content/60">
             {L('TOTAL SERVED TODAY', 'कुल आज सेवा पाएका')}
           </div>
@@ -38,7 +38,7 @@ export default function AnalyticsCharts({
           <div className="text-xs text-base-content/60">{L('Citizens processed', 'सेवाग्राही')}</div>
         </div>
 
-        <div className="card bg-base-100 border border-base-300 rounded-2xl p-4 shadow-2xs">
+        <div className="card bg-base-100 border border-base-300 rounded-2xl p-5 shadow-xs">
           <div className="text-xs font-bold uppercase text-base-content/60">
             {L('AVG QUEUE WAIT TIME', 'औसत पर्खने समय')}
           </div>
@@ -48,7 +48,7 @@ export default function AnalyticsCharts({
           <div className="text-xs text-base-content/60">{L('-2.3m from yesterday', 'हिजो भन्दा कम')}</div>
         </div>
 
-        <div className="card bg-base-100 border border-base-300 rounded-2xl p-4 shadow-2xs">
+        <div className="card bg-base-100 border border-base-300 rounded-2xl p-5 shadow-xs">
           <div className="text-xs font-bold uppercase text-base-content/60">
             {L('AVG SERVICE DURATION', 'औसत सेवा समय')}
           </div>
@@ -58,7 +58,7 @@ export default function AnalyticsCharts({
           <div className="text-xs text-base-content/60">{L('Standard: 7.0 mins', 'मानक: ७ मिनेट')}</div>
         </div>
 
-        <div className="card bg-base-100 border border-base-300 rounded-2xl p-4 shadow-2xs">
+        <div className="card bg-base-100 border border-base-300 rounded-2xl p-5 shadow-xs">
           <div className="text-xs font-bold uppercase text-base-content/60">
             {L('DAILY CLEARANCE RATE', 'दैनिक कार्य सम्पादन दर')}
           </div>
@@ -69,9 +69,9 @@ export default function AnalyticsCharts({
 
       {/* Hourly Traffic Volume Bar Chart */}
       <div className="card bg-base-100 border border-base-300 rounded-2xl shadow-xs overflow-hidden">
-        <div className="bg-[#0b1f45] text-white px-5 py-3.5 flex items-center justify-between">
+        <div className="bg-base-100 text-base-content border-b border-base-300 px-5 py-4 flex items-center justify-between">
           <div className="flex items-center gap-2.5 font-bold text-xs sm:text-sm">
-            <BarChart3 className="size-4 text-sky-300" />
+            <BarChart3 className="size-4 text-primary" />
             <span>
               {L(
                 'Hourly Citizen Traffic Volume (10:00 AM – 5:00 PM)',
@@ -79,12 +79,12 @@ export default function AnalyticsCharts({
               )}
             </span>
           </div>
-          <span className="badge badge-sm bg-white/15 text-white border-none py-2.5 px-3">
+          <span className="badge badge-sm bg-base-200 text-base-content/70 border border-base-300 py-2.5 px-3">
             {L('Peak: 11 AM - 1 PM', 'उच्च चाप: ११–१ बजे')}
           </span>
         </div>
 
-        <div className="p-6">
+        <div className="p-5">
           <div className="h-44 flex items-end justify-between gap-3 pt-6 px-2 border-b border-base-300">
             {hourly.map((bar) => (
               <div key={bar.label} className="flex-1 flex flex-col items-center h-full justify-end">
@@ -107,13 +107,13 @@ export default function AnalyticsCharts({
 
       {/* Counter Efficiency Table */}
       <div className="card bg-base-100 border border-base-300 rounded-2xl shadow-xs overflow-hidden">
-        <div className="bg-[#0b1f45] text-white px-5 py-3.5 flex items-center gap-2.5 font-bold text-xs sm:text-sm">
-          <Award className="size-4 text-sky-300" />
+        <div className="bg-base-100 text-base-content border-b border-base-300 px-5 py-4 flex items-center gap-2.5 font-bold text-xs sm:text-sm">
+          <Award className="size-4 text-primary" />
           <span>{L('Counter Station Clearance & Output', 'काउन्टर कार्य सम्पादन विवरण')}</span>
         </div>
 
         <div className="overflow-x-auto">
-          <table className="table table-zebra text-xs sm:text-sm">
+          <table className="table table-zebra text-xs sm:text-sm [&_:is(th,td):first-child]:pl-5 [&_:is(th,td):last-child]:pr-5">
             <thead>
               <tr className="bg-base-200 text-base-content/70">
                 <th>{L('Counter', 'काउन्टर')}</th>
@@ -127,13 +127,13 @@ export default function AnalyticsCharts({
             <tbody>
               {counters.map((c) => (
                 <tr key={c.counterNumber}>
-                  <td className="font-bold">Counter {c.counterNumber}</td>
+                  <td className="font-bold whitespace-nowrap">Counter {c.counterNumber}</td>
                   <td>{c.counterName}</td>
                   <td>{c.officerName || 'Section Officer'}</td>
                   <td className="font-bold tabular-nums">{num(c.tokensHandled || 48)}</td>
                   <td className="tabular-nums">{c.avgMins || '6.2 mins'}</td>
                   <td>
-                    <span className="badge badge-xs badge-success text-white font-bold py-2 px-2.5">
+                    <span className="badge badge-sm badge-success font-bold whitespace-nowrap py-2.5 px-2.5">
                       {c.efficiency || '95% Efficient'}
                     </span>
                   </td>

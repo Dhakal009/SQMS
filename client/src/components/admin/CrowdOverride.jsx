@@ -81,13 +81,13 @@ export default function CrowdOverride({
         <label className="block text-xs font-bold uppercase text-base-content/70 mb-1.5">
           {t('Office Crowd Advisory Level')}
         </label>
-        <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
+        <div className="grid grid-cols-2 xl:grid-cols-4 gap-2">
           {CROWD_OPTIONS.map((opt) => (
             <button
               key={opt.key}
               type="button"
               onClick={() => setCrowdLevel(opt.key)}
-              className={`btn btn-sm rounded-xl font-bold ${
+              className={`btn btn-sm rounded-xl font-bold whitespace-nowrap ${
                 crowdLevel === opt.key
                   ? opt.activeCls
                   : 'btn-outline border-base-300 bg-base-100 text-base-content'

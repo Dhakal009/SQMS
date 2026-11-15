@@ -18,9 +18,9 @@ export default function AuditTrailTable({ department, auditLogs }) {
 
   return (
     <div className="card bg-base-100 border border-base-300 rounded-2xl shadow-xs overflow-hidden">
-      <div className="bg-[#0b1f45] text-white px-5 py-3.5 flex items-center justify-between">
+      <div className="bg-base-100 text-base-content border-b border-base-300 px-5 py-4 flex items-center justify-between">
         <div className="flex items-center gap-2.5 font-bold text-xs sm:text-sm">
-          <History className="size-4 text-sky-300" />
+          <History className="size-4 text-primary" />
           <span>
             {isNid
               ? L(
@@ -33,11 +33,11 @@ export default function AuditTrailTable({ department, auditLogs }) {
                 )}
           </span>
         </div>
-        <span className="badge badge-sm bg-white/15 text-white border-none py-2.5 px-3">DAO-KTM-2083</span>
+        <span className="badge badge-sm bg-base-200 text-base-content/70 border border-base-300 py-2.5 px-3">DAO-KTM-2083</span>
       </div>
 
       <div className="overflow-x-auto">
-        <table className="table table-zebra text-xs sm:text-sm">
+        <table className="table table-zebra text-xs sm:text-sm [&_:is(th,td):first-child]:pl-5 [&_:is(th,td):last-child]:pr-5">
           <thead>
             <tr className="bg-base-200 text-base-content/70">
               <th>{L('Time', 'समय')}</th>
@@ -56,7 +56,7 @@ export default function AuditTrailTable({ department, auditLogs }) {
                 <td>{log.officerName || (isNid ? 'M. Rijal' : 'K. Bhusal')}</td>
                 <td>
                   <span
-                    className={`badge badge-xs font-bold py-2 px-2.5 ${
+                    className={`badge badge-sm font-bold whitespace-nowrap py-2.5 px-2.5 ${
                       log.action === 'RECALL'
                         ? 'badge-warning text-amber-950'
                         : 'badge-success text-white'

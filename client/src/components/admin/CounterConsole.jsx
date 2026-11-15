@@ -88,8 +88,8 @@ export default function CounterConsole({
   return (
     <div className="space-y-5">
       {/* 4 KPI Stat Cards */}
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
-        <div className="card bg-base-100 border border-base-300 rounded-2xl p-4 shadow-2xs">
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-5">
+        <div className="card bg-base-100 border border-base-300 rounded-2xl p-5 shadow-xs">
           <div className="text-xs font-bold uppercase text-base-content/60 flex items-center justify-between">
             <span className="inline-flex items-center gap-1.5">
               <TicketCheck className="size-3.5 text-primary" />
@@ -105,7 +105,7 @@ export default function CounterConsole({
           </div>
         </div>
 
-        <div className="card bg-base-100 border border-base-300 rounded-2xl p-4 shadow-2xs">
+        <div className="card bg-base-100 border border-base-300 rounded-2xl p-5 shadow-xs">
           <div className="inline-flex items-center gap-1.5 text-xs font-bold uppercase text-base-content/60">
             <Hash className="size-3.5 text-primary" />
             <span>{t('LATEST ISSUED')}</span>
@@ -118,7 +118,7 @@ export default function CounterConsole({
           </div>
         </div>
 
-        <div className="card bg-base-100 border border-base-300 rounded-2xl p-4 shadow-2xs">
+        <div className="card bg-base-100 border border-base-300 rounded-2xl p-5 shadow-xs">
           <div className="inline-flex items-center gap-1.5 text-xs font-bold uppercase text-base-content/60">
             <CheckCircle2 className="size-3.5 text-emerald-600" />
             <span>{t('SERVED TODAY')}</span>
@@ -131,7 +131,7 @@ export default function CounterConsole({
           </div>
         </div>
 
-        <div className="card bg-base-100 border border-base-300 rounded-2xl p-4 shadow-2xs">
+        <div className="card bg-base-100 border border-base-300 rounded-2xl p-5 shadow-xs">
           <div className="inline-flex items-center gap-1.5 text-xs font-bold uppercase text-base-content/60">
             <Users className="size-3.5 text-amber-600" />
             <span>{t('CROWD ADVISORY')}</span>
@@ -145,31 +145,31 @@ export default function CounterConsole({
 
       {/* Main Counter Calling Console Card */}
       <div className="card bg-base-100 border border-base-300 rounded-2xl shadow-xs overflow-hidden">
-        <div className="bg-[#0b1f45] text-white px-5 py-3.5 flex items-center justify-between">
+        <div className="bg-base-100 text-base-content border-b border-base-300 px-5 py-4 flex items-center justify-between">
           <div className="flex items-center gap-2.5 font-bold text-xs sm:text-sm">
-            <Monitor className="size-4 text-sky-300" />
+            <Monitor className="size-4 text-primary" />
             <span>
               {isNid
                 ? L('National ID Calling Console — Counter 4 Terminal', 'राष्ट्रिय परिचयपत्र कन्सोल — काउन्टर ४')
                 : L('Citizenship Calling Console — Counter 1 Terminal', 'नागरिकता सेवा कन्सोल — काउन्टर १')}
             </span>
           </div>
-          <span className="badge badge-sm bg-white/15 text-white border-none py-2.5 px-3">
+          <span className="badge badge-sm bg-base-200 text-base-content/70 border border-base-300 py-2.5 px-3">
             {isNid ? L('Room 104', 'कोठा १०४') : L('Room 102', 'कोठा १०२')}
           </span>
         </div>
 
-        <div className="p-5 sm:p-6 space-y-5">
+        <div className="p-5 space-y-5">
           {/* Digital Token Display + Action Buttons */}
-          <div className="grid grid-cols-1 md:grid-cols-12 gap-5 items-center bg-base-200/60 p-5 rounded-2xl border border-base-300">
+          <div className="grid grid-cols-1 md:grid-cols-12 gap-5 items-stretch bg-base-200/60 p-5 rounded-2xl border border-base-300">
             {/* Digital Token Box */}
-            <div className="md:col-span-4 bg-[#0b1f45] text-white rounded-2xl p-5 text-center flex flex-col items-center justify-center">
-              <span className="text-xs uppercase text-sky-300 font-bold">
+            <div className="md:col-span-4 h-full bg-primary text-primary-content rounded-2xl p-5 text-center flex flex-col items-center justify-center">
+              <span className="text-xs uppercase text-primary-content/70 font-bold">
                 {isNid ? L('Biometric Desk 4', 'बायोमेट्रिक डेस्क ४') : L('Counter Desk 1', 'काउन्टर डेस्क १')}
               </span>
               <div className="text-4xl font-extrabold my-2 tabular-nums">{tok(servingToken)}</div>
               <span className="badge badge-xs badge-success text-white gap-1.5 py-2.5 px-3 font-bold">
-                <span className="status status-success status-xs animate-ping"></span>
+                <span className="status status-xs bg-white animate-pulse"></span>
                 <span>{L('NOW SERVING', 'हाल सेवामा')}</span>
               </span>
             </div>

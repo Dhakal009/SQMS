@@ -64,8 +64,8 @@ export default function TerminalsManager({
     <div className="space-y-5">
       {/* Counter Roster Table */}
       <div className="card bg-base-100 border border-base-300 rounded-2xl shadow-xs overflow-hidden">
-        <div className="bg-[#0b1f45] text-white px-5 py-3.5 flex items-center gap-2.5 font-bold text-xs sm:text-sm">
-          <Server className="size-4 text-sky-300" />
+        <div className="bg-base-100 text-base-content border-b border-base-300 px-5 py-4 flex items-center gap-2.5 font-bold text-xs sm:text-sm">
+          <Server className="size-4 text-primary" />
           <span>
             {isNid
               ? L('Active Counter Roster — National ID (NID)', 'सक्रिय काउन्टर तालिका — राष्ट्रिय परिचयपत्र')
@@ -74,7 +74,7 @@ export default function TerminalsManager({
         </div>
 
         <div className="overflow-x-auto">
-          <table className="table table-zebra text-xs sm:text-sm">
+          <table className="table table-zebra text-xs sm:text-sm [&_:is(th,td):first-child]:pl-5 [&_:is(th,td):last-child]:pr-5">
             <thead>
               <tr className="bg-base-200 text-base-content/70">
                 <th>{L('Counter', 'काउन्टर')}</th>
@@ -90,7 +90,7 @@ export default function TerminalsManager({
                 const isBreak = c.status === 'ON_BREAK' || c.status === 'BREAK';
                 return (
                   <tr key={c.counterNumber}>
-                    <td className="font-bold">Counter {c.counterNumber}</td>
+                    <td className="font-bold whitespace-nowrap">Counter {c.counterNumber}</td>
                     <td>{isNe ? c.functionNe || c.counterName : c.counterName}</td>
                     <td>{c.officerName || 'Section Officer'}</td>
                     <td className="font-bold tabular-nums">{tok(c.currentToken || activeDeptData?.serving)}</td>
@@ -98,7 +98,7 @@ export default function TerminalsManager({
                       <button
                         type="button"
                         onClick={() => cycleCounterStatus(c.counterNumber, c.status)}
-                        className={`badge badge-md font-bold cursor-pointer gap-1.5 py-2.5 px-3 rounded-lg ${
+                        className={`badge badge-md font-bold cursor-pointer whitespace-nowrap gap-1.5 py-2.5 px-3 rounded-lg ${
                           isOpen
                             ? 'badge-success text-white'
                             : isBreak
@@ -106,7 +106,7 @@ export default function TerminalsManager({
                             : 'badge-error text-white'
                         }`}
                       >
-                        <span className="status status-xs"></span>
+                        <span className="status status-xs bg-current"></span>
                         <span>
                           {isOpen
                             ? L('Active (सक्रिय)', 'सक्रिय')
@@ -126,11 +126,11 @@ export default function TerminalsManager({
 
       {/* Counter Terminal Settings Card */}
       <div className="card bg-base-100 border border-base-300 rounded-2xl shadow-xs overflow-hidden">
-        <div className="bg-[#0b1f45] text-white px-5 py-3.5 flex items-center gap-2.5 font-bold text-xs sm:text-sm">
-          <Settings className="size-4 text-sky-300" />
+        <div className="bg-base-100 text-base-content border-b border-base-300 px-5 py-4 flex items-center gap-2.5 font-bold text-xs sm:text-sm">
+          <Settings className="size-4 text-primary" />
           <span>{L('Counter Terminal Settings', 'काउन्टर टर्मिनल सेटिङ')}</span>
         </div>
-        <form onSubmit={handleApplySettings} className="p-5 sm:p-6 space-y-4">
+        <form onSubmit={handleApplySettings} className="p-5 space-y-4">
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div>
               <label className="block text-xs font-bold mb-1.5">
@@ -142,7 +142,7 @@ export default function TerminalsManager({
                 max="30"
                 value={avgDuration}
                 onChange={(e) => setAvgDuration(e.target.value)}
-                className="input input-md w-full bg-base-100 border-base-300 rounded-xl tabular-nums"
+                className="input h-11 w-full bg-base-100 border-base-300 rounded-xl text-sm tabular-nums"
               />
             </div>
 

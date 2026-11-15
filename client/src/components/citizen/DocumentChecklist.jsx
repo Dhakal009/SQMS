@@ -65,9 +65,9 @@ export default function DocumentChecklist({ activeChecklist, activeChecklistKey,
   return (
     <div id="checklistCard" className="card bg-base-100 border border-base-300 rounded-2xl shadow-xs overflow-hidden">
       {/* Header Bar */}
-      <div className="bg-[#0b1f45] text-white px-5 py-3.5 flex items-center justify-between gap-3">
+      <div className="bg-base-100 text-base-content border-b border-base-300 px-5 py-4 flex items-center justify-between gap-3">
         <div className="flex items-center gap-2.5 font-bold text-xs sm:text-sm">
-          <FileCheck2 className="size-4 text-sky-300 shrink-0" />
+          <FileCheck2 className="size-4 text-primary shrink-0" />
           <span>
             {`${L('Document Checklist — ', 'कागजात जाँचसूची — ')}${pick(activeChecklist?.categoryTitle)}`}
           </span>
@@ -76,11 +76,11 @@ export default function DocumentChecklist({ activeChecklist, activeChecklistKey,
         {documents.length > 0 && (
           <div className="flex items-center gap-2.5">
             <progress
-              className="progress progress-success w-24 h-2 bg-white/20 hidden sm:inline-block"
+              className="progress progress-success w-24 h-2 bg-base-300 hidden sm:inline-block"
               value={checkedCount}
               max={documents.length}
             />
-            <span className="badge badge-sm bg-white/15 text-white border-none py-2.5 px-3 font-semibold tabular-nums">
+            <span className="badge badge-sm bg-base-200 text-base-content/70 border border-base-300 py-2.5 px-3 font-semibold tabular-nums">
               {isNe
                 ? `${num(checkedCount)} / ${num(documents.length)} तयार (${num(pct)}%)`
                 : `${checkedCount} / ${documents.length} Ready (${pct}%)`}
@@ -89,7 +89,7 @@ export default function DocumentChecklist({ activeChecklist, activeChecklistKey,
         )}
       </div>
 
-      <div className="p-5 sm:p-6 space-y-5">
+      <div className="p-5 space-y-5">
         {/* Compliance Note */}
         <div className="flex items-start gap-3 p-4 rounded-xl bg-blue-50/80 dark:bg-blue-950/40 border border-blue-200 dark:border-blue-800 text-xs sm:text-sm text-blue-950 dark:text-blue-200">
           <Info className="size-5 text-blue-600 dark:text-blue-400 shrink-0 mt-0.5" />

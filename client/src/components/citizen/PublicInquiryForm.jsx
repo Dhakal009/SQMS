@@ -64,9 +64,9 @@ export default function PublicInquiryForm({
   return (
     <div id="queryCard" className="card bg-base-100 border border-base-300 rounded-2xl shadow-xs overflow-hidden">
       {/* Header Bar */}
-      <div className="bg-[#0b1f45] text-white px-5 py-3.5 flex items-center justify-between gap-3">
+      <div className="bg-base-100 text-base-content border-b border-base-300 px-5 py-4 flex items-center justify-between gap-3">
         <div className="flex items-center gap-2.5 font-bold text-xs sm:text-sm">
-          <MessageSquareText className="size-4 text-sky-300 shrink-0" />
+          <MessageSquareText className="size-4 text-primary shrink-0" />
           <span>{t('Ask a Question')}</span>
         </div>
         <div className="flex items-center gap-2">
@@ -76,13 +76,13 @@ export default function PublicInquiryForm({
               <span>{L(`Ticket ${receipt} Submitted`, `टिकट ${receipt} दर्ता भयो`)}</span>
             </span>
           )}
-          <span className="badge badge-sm bg-white/15 text-white border-none py-2.5 px-3 font-semibold tabular-nums">
+          <span className="badge badge-sm bg-base-200 text-base-content/70 border border-base-300 py-2.5 px-3 font-semibold tabular-nums">
             {num(inquiries.length)} {L('Threads', 'प्रश्नहरू')}
           </span>
         </div>
       </div>
 
-      <div className="p-5 sm:p-6 space-y-5">
+      <div className="p-5 space-y-5">
         {/* Single-Line Ask a Question Form */}
         <form
           onSubmit={handleSubmit}

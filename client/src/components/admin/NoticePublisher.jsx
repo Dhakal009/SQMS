@@ -50,12 +50,12 @@ export default function NoticePublisher({
     <div className="space-y-5">
       {/* Publish Notice Form Card */}
       <div className="card bg-base-100 border border-base-300 rounded-2xl shadow-xs overflow-hidden">
-        <div className="bg-[#0b1f45] text-white px-5 py-3.5 flex items-center gap-2.5 font-bold text-xs sm:text-sm">
-          <Megaphone className="size-4 text-sky-300" />
+        <div className="bg-base-100 text-base-content border-b border-base-300 px-5 py-4 flex items-center gap-2.5 font-bold text-xs sm:text-sm">
+          <Megaphone className="size-4 text-primary" />
           <span>{L('Publish Circular Notice', 'सूचना तथा परिपत्र प्रकाशन')}</span>
         </div>
 
-        <form onSubmit={handlePublish} className="p-5 sm:p-6 space-y-4">
+        <form onSubmit={handlePublish} className="p-5 space-y-4">
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div>
               <label className="block text-xs font-bold mb-1.5">
@@ -104,14 +104,14 @@ export default function NoticePublisher({
 
       {/* Active Notices Table */}
       <div className="card bg-base-100 border border-base-300 rounded-2xl shadow-xs overflow-hidden">
-        <div className="bg-[#0b1f45] text-white px-5 py-3.5 font-bold text-xs sm:text-sm">
+        <div className="bg-base-100 text-base-content border-b border-base-300 px-5 py-4 flex items-center gap-2.5 font-bold text-xs sm:text-sm">
           {department === 'nid'
             ? L('Active Notices — NID Division', 'सक्रिय सूचनाहरू — राष्ट्रिय परिचयपत्र फाँट')
             : L('Active Notices — Citizenship Division', 'सक्रिय सूचनाहरू — नागरिकता फाँट')}
         </div>
 
         <div className="overflow-x-auto">
-          <table className="table table-zebra text-xs sm:text-sm">
+          <table className="table table-zebra text-xs sm:text-sm [&_:is(th,td):first-child]:pl-5 [&_:is(th,td):last-child]:pr-5">
             <thead>
               <tr className="bg-base-200 text-base-content/70">
                 <th>{L('Dispatch No.', 'चलानी नं.')}</th>
@@ -131,7 +131,7 @@ export default function NoticePublisher({
                   <td>{ann.signatoryName || 'K. Bhusal'}</td>
                   <td>
                     <div className="flex items-center gap-2">
-                      <span className="badge badge-xs badge-success text-white font-bold py-2 px-2.5">
+                      <span className="badge badge-sm badge-success font-bold py-2.5 px-2.5">
                         {L('Live', 'प्रत्यक्ष')}
                       </span>
                       <button

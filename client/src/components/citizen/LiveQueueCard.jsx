@@ -32,16 +32,16 @@ export default function LiveQueueCard({
     : L('Counter 1 · Room 102 (Now Calling)', 'काउन्टर १ · कोठा १०२ (बोलाइँदै)');
 
   return (
-    <div className="space-y-5">
+    <div className="space-y-6">
       {/* Main Live Queue Card */}
       <div id="queueCard" className="card bg-base-100 border border-base-300 rounded-2xl shadow-xs overflow-hidden">
         {/* Card Section Bar */}
-        <div className="bg-[#0b1f45] text-white px-5 py-3.5 flex items-center justify-between gap-3">
+        <div className="bg-base-100 text-base-content border-b border-base-300 px-5 py-4 flex items-center justify-between gap-3">
           <div className="flex items-center gap-2.5 font-bold text-xs sm:text-sm">
-            <Monitor className="size-4 text-sky-300 shrink-0" />
+            <Monitor className="size-4 text-primary shrink-0" />
             <span id="queueTitle">{titleText}</span>
           </div>
-          <div className="inline-flex items-center gap-2 text-xs font-semibold bg-white/10 border border-white/15 px-3 py-1 rounded-full">
+          <div className="inline-flex items-center gap-2 text-xs font-semibold bg-base-200 border border-base-300 text-base-content/70 px-3 py-1 rounded-full">
             <span className="inline-grid *:[grid-area:1/1]">
               <span className="status status-success status-xs animate-ping"></span>
               <span className="status status-success status-xs"></span>
@@ -51,9 +51,9 @@ export default function LiveQueueCard({
         </div>
 
         {/* 4-Column Telemetry Grid */}
-        <div className="p-5 sm:p-6 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-5">
+        <div className="p-5 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-5">
           {/* Now Serving */}
-          <div className="flex flex-col justify-between p-5 rounded-2xl bg-primary/5 dark:bg-primary/15 border border-primary/20">
+          <div className="flex flex-col justify-between p-5 rounded-2xl bg-primary/5 dark:bg-primary/15 border border-primary/25">
             <div className="flex items-center justify-between gap-2">
               <span className="text-xs font-bold uppercase text-primary">
                 {t('CURRENTLY SERVING')}
@@ -125,10 +125,10 @@ export default function LiveQueueCard({
             return (
               <span
                 key={c.counterNumber}
-                className="badge badge-md bg-base-100 border-base-300 text-base-content gap-2 py-3 px-3 rounded-lg font-medium shadow-2xs"
+                className="badge badge-md bg-base-100 border-base-300 text-base-content text-xs gap-2 py-3 px-3 rounded-lg font-medium shadow-2xs"
               >
                 <span
-                  className={`status status-xs ${
+                  className={`status status-sm ${
                     isOpen ? 'status-success' : isBreak ? 'status-warning' : 'status-neutral'
                   }`}
                 ></span>
@@ -151,7 +151,7 @@ export default function LiveQueueCard({
       <div
         id="noticeBar"
         role="alert"
-        className="alert bg-amber-50 dark:bg-amber-950/40 border border-amber-300/80 dark:border-amber-800 text-amber-950 dark:text-amber-200 rounded-2xl shadow-2xs py-4 px-5 flex items-start gap-3.5"
+        className="alert bg-amber-50 dark:bg-amber-950/40 border border-amber-300/80 dark:border-amber-800 text-amber-950 dark:text-amber-200 rounded-2xl shadow-2xs p-5 flex items-center gap-3.5"
       >
         <div className="size-9 rounded-xl bg-amber-500/15 text-amber-700 dark:text-amber-300 flex items-center justify-center shrink-0">
           <Megaphone className="size-5" />

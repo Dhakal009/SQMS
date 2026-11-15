@@ -52,8 +52,8 @@ export default function RequirementEditor({
 
   return (
     <div className="card bg-base-100 border border-base-300 rounded-2xl shadow-xs overflow-hidden">
-      <div className="bg-[#0b1f45] text-white px-5 py-3.5 flex items-center gap-2.5 font-bold text-xs sm:text-sm">
-        <FileCheck2 className="size-4 text-sky-300" />
+      <div className="bg-base-100 text-base-content border-b border-base-300 px-5 py-4 flex items-center gap-2.5 font-bold text-xs sm:text-sm">
+        <FileCheck2 className="size-4 text-primary" />
         <span>
           {department === 'nid'
             ? L('Citizen Charter — Required Documents (NID)', 'नागरिक बडापत्र — राष्ट्रिय परिचयपत्र')
@@ -62,7 +62,7 @@ export default function RequirementEditor({
       </div>
 
       <div className="overflow-x-auto">
-        <table className="table table-zebra text-xs sm:text-sm">
+        <table className="table table-zebra text-xs sm:text-sm [&_:is(th,td):first-child]:pl-5 [&_:is(th,td):last-child]:pr-5">
           <thead>
             <tr className="bg-base-200 text-base-content/70">
               <th>{L('Service Category', 'सेवा श्रेणी')}</th>
@@ -77,12 +77,12 @@ export default function RequirementEditor({
               return (
                 <React.Fragment key={item.categoryKey}>
                   <tr>
-                    <td className="font-bold whitespace-nowrap">
+                    <td className="font-bold whitespace-nowrap align-top">
                       {item.categoryTitle?.en}
                       {item.categoryTitle?.ne ? ` (${item.categoryTitle.ne})` : ''}
                     </td>
-                    <td className="leading-relaxed">{docNames}</td>
-                    <td className="text-right">
+                    <td className="leading-relaxed align-top">{docNames}</td>
+                    <td className="text-right align-top">
                       <button
                         type="button"
                         onClick={() => (isEditing ? setEditingKey(null) : startEdit(item))}

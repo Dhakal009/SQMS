@@ -37,8 +37,8 @@ export default function InquiriesInbox({ inquiries, setInquiries, showToast }) {
   return (
     <div className="space-y-5">
       {/* 3 Summary Stat Cards */}
-      <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-        <div className="card bg-base-100 border border-base-300 rounded-2xl p-4 flex-row items-center justify-between shadow-2xs">
+      <div className="grid grid-cols-1 sm:grid-cols-3 gap-5">
+        <div className="card bg-base-100 border border-base-300 rounded-2xl p-5 flex-row items-center justify-between shadow-2xs">
           <div>
             <div className="text-xs font-bold uppercase text-base-content/60">
               {L('PENDING INQUIRIES', 'बाँकी सोधपुछ')}
@@ -48,7 +48,7 @@ export default function InquiriesInbox({ inquiries, setInquiries, showToast }) {
           <span className="badge badge-warning text-amber-950 font-bold py-2.5 px-3">{L('Active', 'सक्रिय')}</span>
         </div>
 
-        <div className="card bg-base-100 border border-base-300 rounded-2xl p-4 flex-row items-center justify-between shadow-2xs">
+        <div className="card bg-base-100 border border-base-300 rounded-2xl p-5 flex-row items-center justify-between shadow-2xs">
           <div>
             <div className="text-xs font-bold uppercase text-base-content/60">
               {L('RESOLVED TODAY', 'आज सुनुवाइ गरिएको')}
@@ -58,7 +58,7 @@ export default function InquiriesInbox({ inquiries, setInquiries, showToast }) {
           <span className="badge badge-success text-white font-bold py-2.5 px-3">{L('Cleared', 'सम्पन्न')}</span>
         </div>
 
-        <div className="card bg-base-100 border border-base-300 rounded-2xl p-4 flex-row items-center justify-between shadow-2xs">
+        <div className="card bg-base-100 border border-base-300 rounded-2xl p-5 flex-row items-center justify-between shadow-2xs">
           <div>
             <div className="text-xs font-bold uppercase text-base-content/60">
               {L('PORTAL & CHATBOT', 'डिजिटल इनटेक')}
@@ -71,12 +71,12 @@ export default function InquiriesInbox({ inquiries, setInquiries, showToast }) {
 
       {/* Inquiries List Card */}
       <div className="card bg-base-100 border border-base-300 rounded-2xl shadow-xs overflow-hidden">
-        <div className="bg-[#0b1f45] text-white px-5 py-3.5 flex items-center gap-2.5 font-bold text-xs sm:text-sm">
-          <MessageSquare className="size-4 text-sky-300" />
+        <div className="bg-base-100 text-base-content border-b border-base-300 px-5 py-4 flex items-center gap-2.5 font-bold text-xs sm:text-sm">
+          <MessageSquare className="size-4 text-primary" />
           <span>{L('Citizen Queries & Grievances Register', 'नागरिक सोधपुछ तथा गुनासो दर्ता')}</span>
         </div>
 
-        <div className="p-5 sm:p-6 space-y-3.5">
+        <div className="p-5 space-y-4">
           {inquiries.length === 0 ? (
             <div className="text-center py-8 text-sm text-base-content/60">
               {L('No citizen queries found.', 'कुनै नागरिक सोधपुछ फेला परेन।')}
@@ -93,7 +93,7 @@ export default function InquiriesInbox({ inquiries, setInquiries, showToast }) {
                   className="p-4 rounded-xl bg-base-200/60 border border-base-300 space-y-2.5 text-xs sm:text-sm"
                 >
                   <div className="flex flex-wrap items-center justify-between gap-2">
-                    <div className="flex items-center gap-2">
+                    <div className="flex flex-wrap items-center gap-2">
                       <span className="badge badge-xs badge-primary font-bold py-2 px-2.5">
                         {q.ticketId}
                       </span>
