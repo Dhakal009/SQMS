@@ -1,0 +1,64 @@
+@import "tailwindcss";
+@plugin "daisyui" {
+  themes: light --default, dark --prefersdark;
+  exclude: rootscrollgutter;
+}
+@plugin "daisyui/theme" {
+  name: "light";
+  default: true;
+  --color-primary: #0b1f45;
+  --color-primary-content: #ffffff;
+  --color-secondary: #1a56db;
+  --color-secondary-content: #ffffff;
+  --color-accent: #b91c1c;
+  --color-accent-content: #ffffff;
+  --color-base-100: #ffffff;
+  --color-base-200: #f1f5f9;
+  --color-base-300: #e2e8f0;
+  --color-base-content: #0f172a;
+}
+@plugin "daisyui/theme" {
+  name: "dark";
+  prefersdark: true;
+  --color-primary: #1d4ed8;
+  --color-primary-content: #ffffff;
+  --color-secondary: #38bdf8;
+  --color-secondary-content: #0f172a;
+  --color-accent: #ef4444;
+  --color-accent-content: #ffffff;
+  --color-base-100: #111927;
+  --color-base-200: #0b1120;
+  --color-base-300: #1e293b;
+  --color-base-content: #f8fafc;
+}
+
+@custom-variant dark (&:where([data-theme=dark], [data-theme=dark] *));
+
+body {
+  font-family: 'Noto Sans', 'Noto Sans Devanagari', system-ui, sans-serif;
+}
+
+/* Force native / base-select pickers to always open downwards */
+:is(select, .select, .select select)::picker(select) {
+  position-area: block-end span-inline-end !important;
+  position-try-fallbacks: none !important;
+  position-try: none !important;
+  margin-block: 0.25rem 0 !important;
+  margin-inline: 0 !important;
+  translate: 0 !important;
+}
+
+/* Simple WCAG 2.1 AA Accessibility Helper Classes */
+html.a11y-contrast { filter: contrast(1.35); }
+html.a11y-grayscale { filter: grayscale(1); }
+html.a11y-saturate { filter: saturate(1.8); }
+html.a11y-justify p, html.a11y-justify li { text-align: justify; }
+html.a11y-spacing * { letter-spacing: 0.06em !important; word-spacing: 0.12em !important; }
+html.a11y-lineheight * { line-height: 1.9 !important; }
+html.a11y-dyslexia * { font-family: 'Comic Sans MS', 'Trebuchet MS', sans-serif !important; }
+html.a11y-cursor, html.a11y-cursor * { cursor: pointer !important; }
+html.a11y-hideimages img { opacity: 0.08 !important; }
+html.a11y-noanim *, html.a11y-noanim *::before, html.a11y-noanim *::after {
+  animation: none !important;
+  transition: none !important;
+}

@@ -1,0 +1,24 @@
+{
+  "name": "sqms-server",
+  "version": "1.0.0",
+  "description": "SQMS Backend Server (Express + MongoDB + Socket.io) for DAO Kathmandu",
+  "main": "server.js",
+  "type": "commonjs",
+  "scripts": {
+    "dev": "node --watch server.js",
+    "start": "node server.js",
+    "seed": "node seed/seedData.js"
+  },
+  "dependencies": {
+    "bcryptjs": "^2.4.3",
+    "cors": "^2.8.5",
+    "dotenv": "^16.4.5",
+    "express": "^4.21.1",
+    "jsonwebtoken": "^9.0.2",
+    "mongoose": "^8.8.0",
+    "socket.io": "^4.8.1"
+  },
+  "optionalDependencies": {
+    "mongodb-memory-server": "^10.1.2"
+  }
+}
