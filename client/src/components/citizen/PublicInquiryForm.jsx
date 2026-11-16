@@ -1,7 +1,6 @@
 import React, { useState } from 'react';
 import {
   MessageSquareText,
-  Send,
   CheckCircle2,
   Clock,
   ShieldCheck,
@@ -71,7 +70,7 @@ export default function PublicInquiryForm({
         </div>
         <div className="flex items-center gap-2">
           {receipt && (
-            <span className="badge badge-sm badge-success text-white font-semibold gap-1 py-2.5 px-3">
+            <span className="animate-pop-in badge badge-sm badge-success text-white font-semibold gap-1 py-2.5 px-3">
               <CheckCircle2 className="size-3.5" />
               <span>{L(`Ticket ${receipt} Submitted`, `टिकट ${receipt} दर्ता भयो`)}</span>
             </span>
@@ -89,7 +88,7 @@ export default function PublicInquiryForm({
           className="p-3 sm:p-3.5 rounded-2xl bg-base-200/70 border border-base-300 flex flex-col md:flex-row items-stretch md:items-center gap-3"
         >
           {/* Question Input (Main Single Line) */}
-          <label className="input bg-base-100 border-base-300 rounded-xl flex items-center gap-2.5 flex-1 h-11 px-3.5 focus-within:border-primary">
+          <label className="input bg-base-100 border-base-300 rounded-xl flex items-center gap-2.5 flex-1 h-11 px-3.5 focus-within:outline-none focus-within:border-primary focus-within:ring-2 focus-within:ring-primary/15 transition-all duration-150">
             <MessageCircleQuestion className="size-4 text-primary shrink-0" />
             <input
               type="text"
@@ -97,13 +96,13 @@ export default function PublicInquiryForm({
               placeholder={t('Type your question…')}
               value={queryText}
               onChange={(e) => setQueryText(e.target.value)}
-              className="grow text-sm"
+              className="grow text-sm focus:outline-none"
               required
             />
           </label>
 
           {/* Optional Name Input */}
-          <label className="input bg-base-100 border-base-300 rounded-xl flex items-center gap-2 md:w-56 h-11 px-3.5 focus-within:border-primary">
+          <label className="input bg-base-100 border-base-300 rounded-xl flex items-center gap-2 md:w-56 h-11 px-3.5 focus-within:outline-none focus-within:border-primary focus-within:ring-2 focus-within:ring-primary/15 transition-all duration-150">
             <User className="size-4 text-base-content/50 shrink-0" />
             <input
               type="text"
@@ -111,7 +110,7 @@ export default function PublicInquiryForm({
               placeholder={t('Your name (optional)')}
               value={citizenName}
               onChange={(e) => setCitizenName(e.target.value)}
-              className="grow text-sm"
+              className="grow text-sm focus:outline-none"
             />
           </label>
 
@@ -119,14 +118,13 @@ export default function PublicInquiryForm({
           <button
             type="submit"
             disabled={posting}
-            className="btn btn-primary h-11 px-6 rounded-xl gap-2 font-bold shrink-0 shadow-2xs"
+            className="btn btn-primary h-11 px-6 rounded-xl font-bold shrink-0 shadow-md shadow-primary/20 hover:shadow-lg transition-all duration-150"
           >
             {posting ? (
               <span className="loading loading-spinner loading-xs" />
             ) : (
-              <Send className="size-4" />
+              <span>{t('Post')}</span>
             )}
-            <span>{t('Post')}</span>
           </button>
         </form>
 
@@ -146,7 +144,7 @@ export default function PublicInquiryForm({
               return (
                 <div
                   key={inq.ticketId || inq._id}
-                  className="p-4 rounded-xl bg-base-200/40 hover:bg-base-200/70 border border-base-300 transition-colors space-y-2.5 text-xs sm:text-sm"
+                  className="animate-msg-in p-4 rounded-xl bg-base-200/40 hover:bg-base-200/70 border border-base-300 transition-colors space-y-2.5 text-xs sm:text-sm"
                 >
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <div className="flex items-center gap-2.5 min-w-0">

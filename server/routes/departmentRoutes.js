@@ -106,10 +106,10 @@ router.patch('/:code/settings', protect, async (req, res) => {
     if (req.body.estimatedWaitMinutesPerPerson) {
       dept.estimatedWaitMinutesPerPerson = Number(req.body.estimatedWaitMinutesPerPerson);
     }
-    if (req.body.activeNotice) {
+    if (req.body.activeNotice !== undefined) {
       dept.activeNotice = {
-        en: req.body.activeNotice.en ?? dept.activeNotice.en,
-        ne: req.body.activeNotice.ne ?? dept.activeNotice.ne
+        en: req.body.activeNotice?.en ?? '',
+        ne: req.body.activeNotice?.ne ?? ''
       };
     }
     if (req.body.deskStatus && req.body.counterNumber) {

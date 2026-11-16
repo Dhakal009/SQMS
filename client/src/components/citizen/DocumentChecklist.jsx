@@ -105,15 +105,15 @@ export default function DocumentChecklist({ activeChecklist, activeChecklistKey,
               <li
                 key={doc.id || idx}
                 onClick={() => toggleDoc(idx)}
-                className={`flex items-center justify-between gap-3.5 p-3.5 sm:p-4 rounded-xl border cursor-pointer transition ${
+                className={`flex items-center justify-between gap-3.5 p-3.5 sm:p-4 rounded-xl border cursor-pointer select-none transition-all duration-200 active:scale-[0.99] ${
                   isChecked
                     ? 'bg-emerald-50/70 dark:bg-emerald-950/30 border-emerald-300 dark:border-emerald-800'
-                    : 'bg-base-200/40 hover:bg-base-200 border-base-300'
+                    : 'bg-base-200/40 hover:bg-base-200 hover:border-base-content/20 border-base-300'
                 }`}
               >
                 <div className="flex items-center gap-3 min-w-0">
                   <span
-                    className={`size-6 rounded-lg text-xs font-bold flex items-center justify-center shrink-0 tabular-nums ${
+                    className={`size-6 rounded-lg text-xs font-bold flex items-center justify-center shrink-0 tabular-nums transition-colors duration-200 ${
                       isChecked
                         ? 'bg-emerald-600 text-white'
                         : 'bg-base-300/80 text-base-content/70'
@@ -122,7 +122,7 @@ export default function DocumentChecklist({ activeChecklist, activeChecklistKey,
                     {num(idx + 1)}
                   </span>
                   <span
-                    className={`text-xs sm:text-sm font-medium leading-snug ${
+                    className={`text-xs sm:text-sm font-medium leading-snug transition-opacity duration-200 ${
                       isChecked ? 'line-through opacity-75' : ''
                     }`}
                   >
@@ -131,9 +131,9 @@ export default function DocumentChecklist({ activeChecklist, activeChecklistKey,
                 </div>
 
                 {isChecked ? (
-                  <CheckCircle2 className="size-5 text-emerald-600 dark:text-emerald-400 shrink-0" />
+                  <CheckCircle2 className="animate-pop-in size-5 text-emerald-600 dark:text-emerald-400 shrink-0" />
                 ) : (
-                  <Circle className="size-5 text-base-content/30 shrink-0" />
+                  <Circle className="size-5 text-base-content/30 shrink-0 transition-transform duration-150" />
                 )}
               </li>
             );

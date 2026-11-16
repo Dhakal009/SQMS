@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useCallback } from 'react';
+import React, { useState, useEffect, useCallback, useRef } from 'react';
 import {
   Clock,
   MapPin,
@@ -14,11 +14,13 @@ import {
   Mail,
   Phone,
   ExternalLink,
-  ShieldCheck,
-  ChevronRight
+  ChevronRight,
+  CheckCircle2,
+  AlertCircle,
+  Info,
+  X
 } from 'lucide-react';
 import { api } from './services/api.js';
-import { NEPAL_EMBLEM_URL } from './assets/emblem.js';
 import { useLanguage } from './context/LanguageContext.jsx';
 import { useAuth } from './context/AuthContext.jsx';
 import { useSocketContext } from './context/SocketContext.jsx';
@@ -26,7 +28,6 @@ import { useSocketContext } from './context/SocketContext.jsx';
 // Common Components
 import Header from './components/common/Header.jsx';
 import A11yDrawer from './components/common/A11yDrawer.jsx';
-import AudioChime from './components/common/AudioChime.jsx';
 
 // Citizen Components
 import ServiceSelector from './components/citizen/ServiceSelector.jsx';
@@ -48,7 +49,7 @@ import AnalyticsCharts from './components/admin/AnalyticsCharts.jsx';
 
 export default function App() {
   const { t, L, pick } = useLanguage();
-  const { user, department, setDepartment, isAuthenticated } = useAuth();
+  const { department, isAuthenticated } = useAuth();
   const { socket } = useSocketContext();
 
   // Portal Mode: 'citizen' (/) or 'admin' (/admin)
@@ -74,9 +75,11 @@ export default function App() {
 
   // Toast Notification
   const [toast, setToast] = useState(null);
+  const toastTimerRef = useRef(null);
   const showToast = useCallback((text, type = 'success') => {
-    setToast({ text, type });
-    setTimeout(() => setToast(null), 3800);
+    if (toastTimerRef.current) clearTimeout(toastTimerRef.current);
+    setToast({ id: Date.now(), text, type });
+    toastTimerRef.current = setTimeout(() => setToast(null), 3800);
   }, []);
 
   // Sync browser Back/Forward navigation
@@ -224,24 +227,17 @@ export default function App() {
   const activeAdminDept = departments[department];
 
   const activeNoticeMessage = (() => {
-    if (activeCitizenDept?.activeNotice && pick(activeCitizenDept.activeNotice)) {
-      return pick(activeCitizenDept.activeNotice);
+    if (activeCitizenDept?.activeNotice) {
+      const deptNotice = pick(activeCitizenDept.activeNotice);
+      if (deptNotice && deptNotice.trim()) return deptNotice;
     }
     const matchingAnn = announcements.find(
       (a) => a.isActive && (a.targetDepartment === service || a.targetDepartment === 'all')
     );
     if (matchingAnn) {
-      return pick(matchingAnn.body) || pick(matchingAnn.title);
+      return pick(matchingAnn.body) || pick(matchingAnn.title) || '';
     }
-    return service === 'nid'
-      ? L(
-          'NID enrolment desks close at 3:00 PM — please arrive early.',
-          'एनआईडी दर्ता डेस्क दिउँसो ३:०० बजे बन्द हुन्छ — चाँडै आउनुहोस्।'
-        )
-      : L(
-          'High visitor volume expected after SEE examination results.',
-          'एसईई परीक्षाको नतिजा पछि उच्च आगन्तुक चाप अपेक्षित।'
-        );
+    return '';
   })();
 
   const pendingInquiriesCount = inquiries.filter(
@@ -252,18 +248,69 @@ export default function App() {
     <div className="min-h-dvh flex flex-col bg-base-200 text-base-content">
       {/* Floating Toast Alert */}
       {toast && (
-        <div className="toast toast-top toast-end z-50 mt-20">
+        <div className="fixed top-[5.5rem] right-4 sm:right-6 z-50 pointer-events-none w-[calc(100vw-2rem)] sm:w-96">
           <div
+            key={toast.id}
             role="alert"
-            className={`alert ${
-              toast.type === 'error'
-                ? 'alert-error'
-                : toast.type === 'info'
-                ? 'alert-info'
-                : 'alert-success'
-            } text-white rounded-xl shadow-lg py-3 px-4 text-xs sm:text-sm font-bold`}
+            className="pointer-events-auto animate-toast-in relative overflow-hidden bg-base-100/95 backdrop-blur-md border border-base-300/90 shadow-2xl shadow-base-content/15 rounded-2xl p-4 flex items-start gap-3.5"
           >
-            <span>{toast.text}</span>
+            <span
+              className={`size-9 rounded-xl shrink-0 grid place-items-center mt-0.5 ${
+                toast.type === 'error'
+                  ? 'bg-red-500/15 text-red-600 dark:text-red-400 ring-1 ring-red-500/20'
+                  : toast.type === 'info'
+                  ? 'bg-sky-500/15 text-sky-600 dark:text-sky-400 ring-1 ring-sky-500/20'
+                  : 'bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 ring-1 ring-emerald-500/20'
+              }`}
+            >
+              {toast.type === 'error' ? (
+                <AlertCircle className="size-4.5" />
+              ) : toast.type === 'info' ? (
+                <Info className="size-4.5" />
+              ) : (
+                <CheckCircle2 className="size-4.5" />
+              )}
+            </span>
+
+            <div className="flex-1 min-w-0 space-y-0.5">
+              <div
+                className={`text-[11px] font-bold uppercase tracking-wider ${
+                  toast.type === 'error'
+                    ? 'text-red-600 dark:text-red-400'
+                    : toast.type === 'info'
+                    ? 'text-sky-600 dark:text-sky-400'
+                    : 'text-emerald-600 dark:text-emerald-400'
+                }`}
+              >
+                {toast.type === 'error'
+                  ? L('Action Failed', 'कार्य असफल भयो')
+                  : toast.type === 'info'
+                  ? L('Queue Notice', 'लाइन सूचना')
+                  : L('Action Completed', 'कार्य सम्पन्न')}
+              </div>
+              <p className="text-xs sm:text-[13px] font-medium text-base-content leading-relaxed break-words">
+                {toast.text}
+              </p>
+            </div>
+
+            <button
+              type="button"
+              onClick={() => setToast(null)}
+              aria-label="Dismiss notification"
+              className="size-7 rounded-lg grid place-items-center text-base-content/40 hover:text-base-content hover:bg-base-200 transition-colors shrink-0 -mr-1 -mt-0.5 cursor-pointer"
+            >
+              <X className="size-3.5" />
+            </button>
+
+            <span
+              className={`animate-toast-progress absolute bottom-0 left-0 right-0 h-[3px] ${
+                toast.type === 'error'
+                  ? 'bg-red-500'
+                  : toast.type === 'info'
+                  ? 'bg-sky-500'
+                  : 'bg-emerald-500'
+              }`}
+            />
           </div>
         </div>
       )}
@@ -280,50 +327,32 @@ export default function App() {
 
       {/* ==================== CITIZEN PORTAL VIEW ==================== */}
       {viewMode === 'citizen' ? (
-        <main className="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8 space-y-6">
+        <main className="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 pt-7 pb-8 sm:pt-9 sm:pb-10 space-y-6">
           {/* Welcome Intro Banner */}
-          <section className="bg-base-100 border border-base-300 rounded-2xl shadow-xs p-5">
-            <div className="flex flex-col xl:flex-row xl:items-center xl:justify-between gap-4 sm:gap-5">
-              {/* Left: Icon Badge + Title & Subtitle */}
+          <section className="animate-fade-up stagger-1 bg-base-100 border border-base-300/80 rounded-2xl shadow-xs p-5 sm:p-6">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
               <div className="flex items-start sm:items-center gap-3.5 sm:gap-4 min-w-0">
-                <div className="size-11 sm:size-12 rounded-2xl bg-primary/10 text-primary flex items-center justify-center shrink-0 shadow-xs">
+                <div className="size-11 sm:size-12 rounded-2xl bg-primary/8 ring-1 ring-primary/15 text-primary flex items-center justify-center shrink-0">
                   <Landmark className="size-5 sm:size-6" />
                 </div>
-                <div className="min-w-0 space-y-1">
-                  <h2 className="text-base sm:text-xl font-extrabold text-base-content leading-snug text-balance">
+                <div className="min-w-0 space-y-0.5">
+                  <h2 className="text-base sm:text-xl font-extrabold tracking-tight text-base-content leading-snug text-balance">
                     {t('Citizen e-Queue & Real-Time Counter Tracking')}
                   </h2>
-                  <p className="text-xs sm:text-sm text-base-content/70 leading-relaxed text-pretty">
+                  <p className="text-xs sm:text-sm text-base-content/65 leading-relaxed text-pretty">
                     {t('Check requirements, live queue status and crowd levels before visiting the office.')}
                   </p>
                 </div>
               </div>
-
-              {/* Right: 3 Status Pills (2+1 Grid on Mobile, Single Line on Tablet/Desktop) */}
-              <div className="grid grid-cols-2 sm:grid-cols-3 xl:flex xl:items-center gap-2 sm:gap-2.5 pt-3.5 xl:pt-0 border-t xl:border-t-0 border-base-200 shrink-0 text-xs font-semibold">
-                <div className="flex items-center justify-center sm:justify-start gap-2 px-3 py-2.5 rounded-xl bg-base-200/70 border border-base-300 text-base-content whitespace-nowrap">
-                  <Clock className="size-3.5 text-primary shrink-0" />
-                  <span className="truncate">{t('10:00 AM – 5:00 PM')}</span>
-                </div>
-
-                <div className="flex items-center justify-center sm:justify-start gap-2 px-3 py-2.5 rounded-xl bg-base-200/70 border border-base-300 text-base-content whitespace-nowrap">
-                  <MapPin className="size-3.5 text-primary shrink-0" />
-                  <span className="truncate">{t('Babarmahal, Kathmandu')}</span>
-                </div>
-
-                <div className="col-span-2 sm:col-span-1 flex items-center justify-center sm:justify-start gap-2 px-3.5 py-2.5 rounded-xl bg-emerald-50 dark:bg-emerald-950/50 border border-emerald-200 dark:border-emerald-800 text-emerald-800 dark:text-emerald-300 whitespace-nowrap">
-                  <span className="relative flex size-2 shrink-0">
-                    <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
-                    <span className="relative inline-flex rounded-full size-2 bg-emerald-500"></span>
-                  </span>
-                  <span>{t('MIS Live Feed Connected')}</span>
-                </div>
+              <div className="hidden md:inline-flex items-center gap-2 px-3 py-1.5 rounded-full border border-base-300/80 bg-base-200/40 text-xs font-medium text-base-content/70 shrink-0">
+                <span className="size-2 rounded-full bg-emerald-500 animate-pulse" />
+                <span>{L('Live Sync Active', 'प्रत्यक्ष जडान सक्रिय')}</span>
               </div>
             </div>
           </section>
 
           {/* Service & Category Selector Row */}
-          <div className="relative z-20 bg-base-100 border border-base-300 rounded-2xl shadow-xs p-5 flex flex-col sm:flex-row items-stretch sm:items-end gap-4">
+          <div className="animate-fade-up stagger-2 relative z-20 bg-base-100 border border-base-300/80 rounded-2xl shadow-xs p-5 flex flex-col sm:flex-row items-stretch sm:items-end gap-4">
             <ServiceSelector service={service} setService={setService} />
             <CategorySelector
               service={service}
@@ -334,38 +363,44 @@ export default function App() {
           </div>
 
           {/* Live Queue Card + Urgent Notice Bar */}
-          <LiveQueueCard
-            service={service}
-            activeDept={activeCitizenDept}
-            activeChecklist={activeChecklist}
-            pulseServing={pulseServing}
-            noticeMessage={activeNoticeMessage}
-          />
+          <div className="animate-fade-up stagger-3">
+            <LiveQueueCard
+              service={service}
+              activeDept={activeCitizenDept}
+              activeChecklist={activeChecklist}
+              pulseServing={pulseServing}
+              noticeMessage={activeNoticeMessage}
+            />
+          </div>
 
           {/* Dynamic Document Checklist */}
-          <DocumentChecklist
-            activeChecklist={activeChecklist}
-            activeChecklistKey={activeChecklistKey}
-            onDownloadToast={showToast}
-          />
+          <div className="animate-fade-up stagger-4">
+            <DocumentChecklist
+              activeChecklist={activeChecklist}
+              activeChecklistKey={activeChecklistKey}
+              onDownloadToast={showToast}
+            />
+          </div>
 
           {/* Citizen Grievance & Query Form */}
-          <PublicInquiryForm
-            service={service}
-            activeChecklistKey={activeChecklistKey}
-            inquiries={inquiries}
-            setInquiries={setInquiries}
-            onSubmittedToast={showToast}
-          />
+          <div className="animate-fade-up stagger-5">
+            <PublicInquiryForm
+              service={service}
+              activeChecklistKey={activeChecklistKey}
+              inquiries={inquiries}
+              setInquiries={setInquiries}
+              onSubmittedToast={showToast}
+            />
+          </div>
 
           {/* 4-Card Office Information Grid */}
-          <div id="officeCard" className="card bg-base-100 border border-base-300 rounded-2xl shadow-xs overflow-hidden">
+          <div id="officeCard" className="animate-fade-up stagger-6 card bg-base-100 border border-base-300 rounded-2xl shadow-xs overflow-hidden">
             <div className="bg-base-100 text-base-content border-b border-base-300 px-5 py-4 flex items-center gap-2.5 font-bold text-xs sm:text-sm">
               <Landmark className="size-4 text-primary" />
               <span>{t('Office Information')}</span>
             </div>
             <div className="p-5 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-5 text-xs sm:text-sm">
-              <div className="p-4 rounded-2xl bg-base-200/60 border border-base-300 flex items-start gap-3.5">
+              <div className="sqms-card-interactive p-4 rounded-2xl bg-base-200/60 border border-base-300 hover:border-primary/30 hover:shadow-md flex items-start gap-3.5">
                 <div className="size-10 rounded-xl bg-primary/10 text-primary flex items-center justify-center shrink-0">
                   <MapPin className="size-5" />
                 </div>
@@ -378,7 +413,7 @@ export default function App() {
                 </div>
               </div>
 
-              <div className="p-4 rounded-2xl bg-base-200/60 border border-base-300 flex items-start gap-3.5">
+              <div className="sqms-card-interactive p-4 rounded-2xl bg-base-200/60 border border-base-300 hover:border-primary/30 hover:shadow-md flex items-start gap-3.5">
                 <div className="size-10 rounded-xl bg-primary/10 text-primary flex items-center justify-center shrink-0">
                   <Clock className="size-5" />
                 </div>
@@ -391,7 +426,7 @@ export default function App() {
                 </div>
               </div>
 
-              <div className="p-4 rounded-2xl bg-base-200/60 border border-base-300 flex items-start gap-3.5">
+              <div className="sqms-card-interactive p-4 rounded-2xl bg-base-200/60 border border-base-300 hover:border-primary/30 hover:shadow-md flex items-start gap-3.5">
                 <div className="size-10 rounded-xl bg-primary/10 text-primary flex items-center justify-center shrink-0">
                   <PhoneCall className="size-5" />
                 </div>
@@ -404,7 +439,7 @@ export default function App() {
                 </div>
               </div>
 
-              <div className="p-4 rounded-2xl bg-base-200/60 border border-base-300 flex items-start gap-3.5">
+              <div className="sqms-card-interactive p-4 rounded-2xl bg-base-200/60 border border-base-300 hover:border-primary/30 hover:shadow-md flex items-start gap-3.5">
                 <div className="size-10 rounded-xl bg-primary/10 text-primary flex items-center justify-center shrink-0">
                   <DoorOpen className="size-5" />
                 </div>
@@ -431,86 +466,30 @@ export default function App() {
         </main>
       ) : (
         /* ==================== ADMIN WORKSTATION VIEW ==================== */
-        <main className="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8">
+        <main className="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 pt-5 pb-6 sm:pt-7 sm:pb-8">
           {!isAuthenticated ? (
             <AdminLoginModal onLoginSuccess={() => loadAdminData(department)} />
           ) : (
-            <div className="space-y-5">
-              {/* Officer Workstation Strip */}
-              <div className="card bg-base-100 border border-base-300 rounded-2xl shadow-xs p-5 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
-                <div className="flex items-center gap-3.5">
-                  <div className="size-12 rounded-full bg-base-200 border border-base-300 p-1.5 shrink-0">
-                    <img src={NEPAL_EMBLEM_URL} alt="Emblem" className="w-full h-full object-contain" />
-                  </div>
-                  <div>
-                    <div className="flex flex-wrap items-center gap-2">
-                      <strong className="text-sm sm:text-base font-extrabold">
-                        {user?.name?.en || 'Khimraj Bhusal'}
-                      </strong>
-                      <span className="badge badge-sm badge-primary font-semibold py-2.5 px-3">
-                        {L('Information Officer · Section Officer', 'सूचना अधिकृत · शाखा अधिकृत')}
-                      </span>
-                    </div>
-                    <div className="flex flex-wrap items-center gap-2 mt-1 text-xs text-base-content/70">
-                      <span>Emp ID: DAO-KTM-2081/042</span>
-                      <span>•</span>
-                      <span>
-                        {department === 'nid'
-                          ? L('Room 104 · Counter 4', 'कोठा १०४ · काउन्टर ४')
-                          : L('Room 102 · Counter 1', 'कोठा १०२ · काउन्टर १')}
-                      </span>
-                      <span>•</span>
-                      <span className="text-emerald-600 dark:text-emerald-400 font-bold inline-flex items-center gap-1">
-                        <ShieldCheck className="size-3.5" />
-                        <span>{L('Online (Active Duty)', 'ड्यूटीमा सक्रिय')}</span>
-                      </span>
-                    </div>
-                  </div>
-                </div>
-
-                {/* Division Switcher & Test Chime */}
-                <div className="flex flex-wrap items-center gap-2.5">
-                  <div className="join">
-                    <button
-                      type="button"
-                      onClick={() => setDepartment('citizenship')}
-                      className={`btn btn-sm join-item rounded-l-xl font-bold ${
-                        department === 'citizenship' ? 'btn-primary' : 'btn-outline border-base-300'
-                      }`}
-                    >
-                      {L('Citizenship Division', 'नागरिकता फाँट')}
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => setDepartment('nid')}
-                      className={`btn btn-sm join-item rounded-r-xl font-bold ${
-                        department === 'nid' ? 'btn-primary' : 'btn-outline border-base-300'
-                      }`}
-                    >
-                      {L('National ID (NID)', 'राष्ट्रिय परिचयपत्र')}
-                    </button>
-                  </div>
-                  <AudioChime />
-                </div>
-              </div>
-
+            <div className="space-y-3.5">
               {/* 2-Column Admin Workstation Layout (Sidebar + Main Tab Content) */}
-              <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+              <div className="grid grid-cols-1 lg:grid-cols-[240px_1fr] gap-4 items-start">
                 {/* Left Sidebar Navigation */}
-                <aside className="lg:col-span-3 card bg-base-100 border border-base-300 rounded-2xl shadow-xs p-4">
-                  <div className="text-xs font-bold uppercase text-base-content/60 px-2.5 pb-2.5 border-b border-base-300">
+                <aside className="animate-fade-up stagger-2 card bg-base-100 border border-base-300/80 rounded-2xl shadow-xs p-3">
+                  <div className="text-[11px] font-bold uppercase tracking-wider text-base-content/50 px-2.5 pb-2.5 border-b border-base-300/80">
                     {t('Workstation Console')}
                   </div>
-                  <ul className="menu menu-sm w-full p-0 mt-2.5 space-y-1">
+                  <ul className="menu menu-sm w-full p-0 mt-2 space-y-1">
                     <li>
                       <button
                         type="button"
                         onClick={() => setAdminTab('dashboard')}
-                        className={`flex items-center gap-2.5 rounded-xl font-semibold py-2.5 px-3 ${
-                          adminTab === 'dashboard' ? 'bg-primary text-primary-content font-bold' : ''
+                        className={`flex items-center gap-2.5 rounded-xl py-2.5 px-3 transition-all duration-150 ${
+                          adminTab === 'dashboard'
+                            ? 'bg-primary/10 text-primary dark:text-sky-300 font-semibold ring-1 ring-primary/20'
+                            : 'text-base-content/75 hover:bg-base-200/60 hover:text-base-content font-medium'
                         }`}
                       >
-                        <Monitor className="size-4" />
+                        <Monitor className="size-4 shrink-0" />
                         <span>{t('Live Queue & Counter')}</span>
                       </button>
                     </li>
@@ -518,11 +497,13 @@ export default function App() {
                       <button
                         type="button"
                         onClick={() => setAdminTab('queue')}
-                        className={`flex items-center gap-2.5 rounded-xl font-semibold py-2.5 px-3 ${
-                          adminTab === 'queue' ? 'bg-primary text-primary-content font-bold' : ''
+                        className={`flex items-center gap-2.5 rounded-xl py-2.5 px-3 transition-all duration-150 ${
+                          adminTab === 'queue'
+                            ? 'bg-primary/10 text-primary dark:text-sky-300 font-semibold ring-1 ring-primary/20'
+                            : 'text-base-content/75 hover:bg-base-200/60 hover:text-base-content font-medium'
                         }`}
                       >
-                        <Server className="size-4" />
+                        <Server className="size-4 shrink-0" />
                         <span>{t('Counter Terminals')}</span>
                       </button>
                     </li>
@@ -530,11 +511,13 @@ export default function App() {
                       <button
                         type="button"
                         onClick={() => setAdminTab('requirements')}
-                        className={`flex items-center gap-2.5 rounded-xl font-semibold py-2.5 px-3 ${
-                          adminTab === 'requirements' ? 'bg-primary text-primary-content font-bold' : ''
+                        className={`flex items-center gap-2.5 rounded-xl py-2.5 px-3 transition-all duration-150 ${
+                          adminTab === 'requirements'
+                            ? 'bg-primary/10 text-primary dark:text-sky-300 font-semibold ring-1 ring-primary/20'
+                            : 'text-base-content/75 hover:bg-base-200/60 hover:text-base-content font-medium'
                         }`}
                       >
-                        <FileCheck2 className="size-4" />
+                        <FileCheck2 className="size-4 shrink-0" />
                         <span>{t('Citizen Charter')}</span>
                       </button>
                     </li>
@@ -542,11 +525,13 @@ export default function App() {
                       <button
                         type="button"
                         onClick={() => setAdminTab('announcements')}
-                        className={`flex items-center gap-2.5 rounded-xl font-semibold py-2.5 px-3 ${
-                          adminTab === 'announcements' ? 'bg-primary text-primary-content font-bold' : ''
+                        className={`flex items-center gap-2.5 rounded-xl py-2.5 px-3 transition-all duration-150 ${
+                          adminTab === 'announcements'
+                            ? 'bg-primary/10 text-primary dark:text-sky-300 font-semibold ring-1 ring-primary/20'
+                            : 'text-base-content/75 hover:bg-base-200/60 hover:text-base-content font-medium'
                         }`}
                       >
-                        <Megaphone className="size-4" />
+                        <Megaphone className="size-4 shrink-0" />
                         <span>{t('Circulars & Notices')}</span>
                       </button>
                     </li>
@@ -554,16 +539,18 @@ export default function App() {
                       <button
                         type="button"
                         onClick={() => setAdminTab('queries')}
-                        className={`flex items-center justify-between rounded-xl font-semibold py-2.5 px-3 ${
-                          adminTab === 'queries' ? 'bg-primary text-primary-content font-bold' : ''
+                        className={`flex items-center justify-between rounded-xl py-2.5 px-3 transition-all duration-150 ${
+                          adminTab === 'queries'
+                            ? 'bg-primary/10 text-primary dark:text-sky-300 font-semibold ring-1 ring-primary/20'
+                            : 'text-base-content/75 hover:bg-base-200/60 hover:text-base-content font-medium'
                         }`}
                       >
                         <span className="flex items-center gap-2.5">
-                          <MessageSquare className="size-4" />
+                          <MessageSquare className="size-4 shrink-0" />
                           <span>{t('Citizen Queries')}</span>
                         </span>
                         {pendingInquiriesCount > 0 && (
-                          <span className="badge badge-xs badge-warning text-amber-950 font-bold tabular-nums">
+                          <span className="badge badge-xs bg-amber-500/15 text-amber-700 dark:text-amber-300 border border-amber-500/30 font-bold tabular-nums">
                             {pendingInquiriesCount}
                           </span>
                         )}
@@ -573,11 +560,13 @@ export default function App() {
                       <button
                         type="button"
                         onClick={() => setAdminTab('statistics')}
-                        className={`flex items-center gap-2.5 rounded-xl font-semibold py-2.5 px-3 ${
-                          adminTab === 'statistics' ? 'bg-primary text-primary-content font-bold' : ''
+                        className={`flex items-center gap-2.5 rounded-xl py-2.5 px-3 transition-all duration-150 ${
+                          adminTab === 'statistics'
+                            ? 'bg-primary/10 text-primary dark:text-sky-300 font-semibold ring-1 ring-primary/20'
+                            : 'text-base-content/75 hover:bg-base-200/60 hover:text-base-content font-medium'
                         }`}
                       >
-                        <BarChart3 className="size-4" />
+                        <BarChart3 className="size-4 shrink-0" />
                         <span>{t('Statistics & Reports')}</span>
                       </button>
                     </li>
@@ -585,7 +574,7 @@ export default function App() {
                 </aside>
 
                 {/* Right Dynamic Admin Content Area */}
-                <section className="lg:col-span-9 space-y-5">
+                <section key={adminTab} className="animate-fade-up min-w-0 space-y-5">
                   {adminTab === 'dashboard' && (
                     <>
                       <CounterConsole

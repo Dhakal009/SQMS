@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Megaphone, Send, Trash2 } from 'lucide-react';
+import { Megaphone, Trash2 } from 'lucide-react';
 import { api } from '../../services/api.js';
 import { useLanguage } from '../../context/LanguageContext.jsx';
 
@@ -95,8 +95,7 @@ export default function NoticePublisher({
             />
           </div>
 
-          <button type="submit" className="btn btn-md btn-primary rounded-xl font-bold gap-2">
-            <Send className="size-4" />
+          <button type="submit" className="btn btn-md btn-primary rounded-xl font-bold">
             <span>{L('Publish Notice', 'सूचना प्रकाशित गर्नुहोस्')}</span>
           </button>
         </form>
@@ -122,7 +121,7 @@ export default function NoticePublisher({
             </thead>
             <tbody>
               {announcements.map((ann) => (
-                <tr key={ann._id}>
+                <tr key={ann._id} className="animate-msg-in">
                   <td className="font-mono whitespace-nowrap">{ann.dispatchNo || 'च.नं. २०८३-१४२'}</td>
                   <td>
                     <div className="font-bold">{pick(ann.title)}</div>
@@ -138,7 +137,7 @@ export default function NoticePublisher({
                         type="button"
                         aria-label="Delete notice"
                         onClick={() => handleDelete(ann._id)}
-                        className="btn btn-xs btn-square btn-ghost text-error"
+                        className="btn btn-xs btn-square btn-ghost text-error active:scale-95 transition-transform"
                       >
                         <Trash2 className="size-3.5" />
                       </button>

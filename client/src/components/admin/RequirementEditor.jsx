@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { FileCheck2, Edit3, Save, X } from 'lucide-react';
+import { FileCheck2, Edit3, Save, X, Loader2 } from 'lucide-react';
 import { api } from '../../services/api.js';
 import { useLanguage } from '../../context/LanguageContext.jsx';
 
@@ -12,6 +12,7 @@ export default function RequirementEditor({
   const { L, isNe } = useLanguage();
   const [editingKey, setEditingKey] = useState(null);
   const [docsText, setDocsText] = useState('');
+  const [saving, setSaving] = useState(false);
 
   const filteredReqs = requirements.filter((r) => r.departmentCode === department);
 
@@ -22,6 +23,7 @@ export default function RequirementEditor({
   };
 
   const saveEdit = async (item) => {
+    if (saving) return;
     const lines = docsText
       .split('\n')
       .map((s) => s.trim())
@@ -36,6 +38,7 @@ export default function RequirementEditor({
       photocopiesRequired: 1
     }));
 
+    setSaving(true);
     try {
       const updated = await api.put(`/requirements/${item.categoryKey}`, {
         documents: updatedDocs
@@ -47,6 +50,8 @@ export default function RequirementEditor({
       showToast(L('Citizen Charter updated in real time.', 'नागरिक बडापत्र अद्यावधिक गरियो।'));
     } catch (err) {
       showToast(err.message, 'error');
+    } finally {
+      setSaving(false);
     }
   };
 
@@ -86,7 +91,11 @@ export default function RequirementEditor({
                       <button
                         type="button"
                         onClick={() => (isEditing ? setEditingKey(null) : startEdit(item))}
-                        className="btn btn-xs btn-outline border-base-300 rounded-lg gap-1.5"
+                        className={`btn h-8 px-2.5 rounded-lg text-xs font-semibold gap-1.5 transition-colors ${
+                          isEditing
+                            ? 'bg-primary/10 border-primary/30 text-primary hover:bg-primary/20'
+                            : 'bg-base-100 hover:bg-base-200 border border-base-300 text-base-content'
+                        }`}
                       >
                         {isEditing ? (
                           <>
@@ -104,34 +113,58 @@ export default function RequirementEditor({
                   </tr>
                   {isEditing && (
                     <tr>
-                      <td colSpan={3} className="bg-base-200/70 p-5">
-                        <div className="space-y-3.5">
+                      <td colSpan={3} className="bg-base-200/60 p-4 sm:p-5">
+                        <div className="bg-base-100 border border-primary/25 rounded-2xl p-4 sm:p-5 shadow-md shadow-primary/5 space-y-4">
+                          <div className="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-base-300/80">
+                            <div className="flex items-center gap-2 text-xs sm:text-sm font-bold text-base-content">
+                              <Edit3 className="size-4 text-primary" />
+                              <span>
+                                {L('Editing:', 'सम्पादन:')}{' '}
+                                {isNe
+                                  ? item.categoryTitle?.ne || item.categoryTitle?.en
+                                  : item.categoryTitle?.en}
+                              </span>
+                            </div>
+                            <span className="badge badge-sm bg-primary/10 text-primary border-0 font-semibold py-2.5 px-3">
+                              {docsText.split('\n').filter((s) => s.trim()).length}{' '}
+                              {L('items', 'कागजात')}
+                            </span>
+                          </div>
+
                           <div>
-                            <label className="block text-xs font-bold mb-1.5">
+                            <label className="block text-xs font-semibold text-base-content/75 mb-1.5">
                               {L('Required Documents (one per line)', 'आवश्यक कागजातहरू (प्रति लाइन एक)')}
                             </label>
                             <textarea
-                              rows={4}
+                              rows={5}
                               value={docsText}
                               onChange={(e) => setDocsText(e.target.value)}
-                              className="textarea textarea-bordered w-full bg-base-100 border-base-300 rounded-xl text-xs sm:text-sm"
+                              placeholder={L('Enter each required document on a new line...', 'प्रत्येक आवश्यक कागजात नयाँ लाइनमा लेख्नुहोस्...')}
+                              className="textarea w-full p-3.5 bg-base-100 border border-base-300 rounded-xl text-xs sm:text-sm leading-relaxed focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/15 transition-all"
                             />
                           </div>
-                          <div className="flex items-center gap-2">
+
+                          <div className="flex items-center justify-end gap-2.5 pt-1">
                             <button
                               type="button"
-                              onClick={() => saveEdit(item)}
-                              className="btn btn-sm btn-primary rounded-xl font-bold gap-1.5"
+                              disabled={saving}
+                              onClick={() => setEditingKey(null)}
+                              className="btn h-9 px-4 bg-base-100 hover:bg-base-200 border border-base-300 text-base-content/80 rounded-xl text-xs font-semibold"
                             >
-                              <Save className="size-4" />
-                              <span>{L('Save Charter Update', 'बडापत्र सुरक्षित गर्नुहोस्')}</span>
+                              {L('Cancel', 'रद्द गर्नुहोस्')}
                             </button>
                             <button
                               type="button"
-                              onClick={() => setEditingKey(null)}
-                              className="btn btn-sm btn-ghost rounded-xl"
+                              disabled={saving}
+                              onClick={() => saveEdit(item)}
+                              className="btn h-9 px-4 btn-primary rounded-xl font-semibold text-xs gap-1.5 shadow-sm shadow-primary/20"
                             >
-                              {L('Cancel', 'रद्द गर्नुहोस्')}
+                              {saving ? (
+                                <Loader2 className="size-3.5 animate-spin" />
+                              ) : (
+                                <Save className="size-3.5" />
+                              )}
+                              <span>{L('Save Charter Update', 'बडापत्र सुरक्षित गर्नुहोस्')}</span>
                             </button>
                           </div>
                         </div>

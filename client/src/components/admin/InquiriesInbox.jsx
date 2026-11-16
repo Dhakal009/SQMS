@@ -3,7 +3,6 @@ import {
   MessageSquare,
   CheckCircle2,
   Clock,
-  Send,
   ShieldCheck,
   Bot,
   Reply
@@ -90,7 +89,7 @@ export default function InquiriesInbox({ inquiries, setInquiries, showToast }) {
               return (
                 <div
                   key={q.ticketId}
-                  className="p-4 rounded-xl bg-base-200/60 border border-base-300 space-y-2.5 text-xs sm:text-sm"
+                  className="animate-msg-in p-4 rounded-xl bg-base-200/60 hover:bg-base-200/80 border border-base-300 transition-colors space-y-2.5 text-xs sm:text-sm"
                 >
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <div className="flex flex-wrap items-center gap-2">
@@ -172,9 +171,8 @@ export default function InquiriesInbox({ inquiries, setInquiries, showToast }) {
                         <button
                           type="button"
                           onClick={() => handleSendReply(q.ticketId)}
-                          className="btn btn-sm btn-success text-white rounded-xl font-bold gap-1.5"
+                          className="btn btn-sm btn-success text-white rounded-xl font-bold"
                         >
-                          <Send className="size-3.5" />
                           <span>{L('Send Reply', 'जवाफ पठाउनुहोस्')}</span>
                         </button>
                         <button

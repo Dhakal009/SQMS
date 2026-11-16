@@ -38,19 +38,20 @@ export default function CrowdAdvisoryGauge({ crowdLevel = 'high' }) {
   const cfg = LEVEL_STYLES[crowdLevel] || LEVEL_STYLES.high;
 
   return (
-    <div className="flex flex-col justify-between p-5 rounded-2xl bg-base-200/50 border border-base-300">
+    <div className="sqms-card-interactive flex flex-col justify-between p-5 rounded-2xl bg-base-200/35 border border-base-300/80 hover:border-primary/30 hover:shadow-md">
       <div className="flex items-center justify-between gap-2">
         <span className="text-xs font-bold uppercase text-base-content/60">
           {t('Crowd Level')}
         </span>
-        <span className="size-8 rounded-lg bg-base-300/70 text-base-content/70 flex items-center justify-center shrink-0">
+        <span className="size-8 rounded-lg bg-base-100 border border-base-300/80 text-base-content/65 flex items-center justify-center shrink-0">
           <Users className="size-4" />
         </span>
       </div>
       <div className="my-3">
         <span
           id="statusPill"
-          className={`badge ${cfg.badge} badge-lg font-extrabold px-4 py-3.5 text-xs rounded-lg shadow-2xs`}
+          key={crowdLevel}
+          className={`animate-pop-in badge ${cfg.badge} badge-lg font-extrabold px-4 py-3.5 text-xs rounded-lg shadow-2xs transition-transform duration-200 hover:scale-[1.03]`}
         >
           {L(cfg.en, cfg.ne)}
         </span>

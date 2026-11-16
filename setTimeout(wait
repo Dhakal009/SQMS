@@ -1,0 +1,21 @@
+[web] [eval]:1
+[web] const wait=()=,250)).catch(()=,250));wait()
+[web]             ^
+[web] Parenthesized expression cannot be empty
+[web] 
+[web] SyntaxError: Unexpected token ')'
+[web]     at makeContextifyScript (node:internal/vm:194:14)
+[web]     at compileScript (node:internal/process/execution:388:10)
+[web]     at evalTypeScript (node:internal/process/execution:260:22)
+[web]     at node:internal/main/eval_string:71:3
+[web] 
+[web] Node.js v24.22.1
+[web] node -e "const wait=()=,250)).catch(()=,250));wait()" && npm run dev --prefix client exited with code 1
+[api] 
+[api] > sqms-server@1.0.0 dev
+[api] > node --watch server.js
+[api] 
+[api] [MongoDB] Connected to database: sqms_dao
+[api] [Server] SQMS API & Socket.io running at http://localhost:5000
+[api] Terminate batch job (Y/N)? 
+[api] npm run dev --prefix server exited with code 1

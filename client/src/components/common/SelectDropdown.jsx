@@ -33,7 +33,7 @@ export default function SelectDropdown({
     };
   }, []);
 
-  const heightClass = size === 'xs' ? 'h-8 px-2.5 text-xs rounded-lg' : 'h-11 px-3.5 text-sm rounded-xl';
+  const heightClass = size === 'xs' ? 'h-8 px-2.5 text-xs rounded-lg' : 'h-10 px-3 text-sm rounded-xl';
 
   return (
     <div ref={containerRef} className="relative w-full">
@@ -45,14 +45,16 @@ export default function SelectDropdown({
         aria-haspopup="listbox"
         aria-expanded={open}
         onClick={() => !disabled && setOpen((prev) => !prev)}
-        className={`w-full ${heightClass} bg-base-100 border border-base-300 text-base-content font-semibold flex items-center justify-between gap-2 text-left transition focus:outline-none focus:border-primary ${
+        className={`w-full ${heightClass} bg-base-100 border text-base-content font-medium flex items-center justify-between gap-2 text-left transition-all focus:outline-none focus:border-primary focus:ring-2 focus:ring-primary/15 ${
+          open ? 'border-primary ring-2 ring-primary/15' : 'border-base-300'
+        } ${
           disabled ? 'opacity-50 cursor-not-allowed' : 'cursor-pointer hover:border-base-content/30'
         }`}
       >
         <span className="truncate">{selectedOption.label}</span>
         <ChevronDown
-          className={`size-4 text-base-content/60 shrink-0 transition-transform duration-150 ${
-            open ? 'rotate-180' : ''
+          className={`size-4 text-base-content/50 shrink-0 transition-transform duration-200 ${
+            open ? 'rotate-180 text-primary' : ''
           }`}
         />
       </button>
@@ -61,7 +63,7 @@ export default function SelectDropdown({
       {open && !disabled && (
         <ul
           role="listbox"
-          className="absolute left-0 right-0 top-full mt-1.5 z-50 bg-base-100 border border-base-300 rounded-xl shadow-xl py-1.5 max-h-64 overflow-y-auto"
+          className="animate-dropdown-in absolute left-0 right-0 top-full mt-1.5 z-50 bg-base-100 border border-base-300/80 rounded-xl shadow-xl shadow-base-content/10 p-1.5 space-y-0.5 max-h-64 overflow-y-auto"
         >
           {options.map((opt) => {
             const isSelected = opt.value === selectedOption.value;
@@ -74,10 +76,10 @@ export default function SelectDropdown({
                   if (onChange) onChange({ target: { value: opt.value } });
                   setOpen(false);
                 }}
-                className={`px-3.5 py-2.5 text-xs sm:text-sm flex items-center justify-between gap-2 cursor-pointer transition-colors ${
+                className={`px-3 py-2 rounded-lg text-xs sm:text-sm flex items-center justify-between gap-2 cursor-pointer transition-colors ${
                   isSelected
-                    ? 'bg-primary/10 dark:bg-primary/20 text-primary dark:text-sky-300 font-bold'
-                    : 'text-base-content hover:bg-base-200 font-medium'
+                    ? 'bg-primary/10 dark:bg-primary/20 text-primary dark:text-sky-300 font-semibold'
+                    : 'text-base-content hover:bg-base-200/80 font-medium'
                 }`}
               >
                 <span className="truncate">{opt.label}</span>

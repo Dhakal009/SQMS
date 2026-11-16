@@ -1,140 +1,44 @@
-import React, { useEffect, useState } from 'react';
-import {
-  Home,
-  Ticket,
-  Landmark,
-  ScrollText,
-  BellRing,
-  FileDown,
-  MessageSquareText,
-  Headset,
-  LogOut,
-  Menu,
-  X,
-  ArrowLeft,
-  BarChart3,
-  Monitor
-} from 'lucide-react';
+import React, { useState, useRef, useEffect } from 'react';
+import { Power, User, ShieldCheck, ChevronDown, BadgeCheck, MapPin } from 'lucide-react';
 import { NEPAL_EMBLEM_URL } from '../../assets/emblem.js';
 import { useLanguage } from '../../context/LanguageContext.jsx';
 import { useAuth } from '../../context/AuthContext.jsx';
 import LanguageToggle from './LanguageToggle.jsx';
 import ThemeToggle from './ThemeToggle.jsx';
 
-const CITIZEN_NAV = [
-  { key: 'home', target: 'siteHeader', label: 'Home', icon: Home },
-  { key: 'queue', target: 'queueCard', label: 'Queue Status', icon: Ticket },
-  { key: 'intro', target: 'officeCard', label: 'Introduction of Office', icon: Landmark },
-  { key: 'charter', target: 'checklistCard', label: 'Citizen Charter', icon: ScrollText },
-  { key: 'notices', target: 'noticeBar', label: 'Notices & Circulars', icon: BellRing },
-  { key: 'downloads', target: 'checklistCard', label: 'Downloads', icon: FileDown },
-  { key: 'grievance', target: 'queryCard', label: 'Citizen Grievance', icon: MessageSquareText },
-  { key: 'contact', target: 'footerFull', label: 'Contact Office', icon: Headset }
-];
-
-const ADMIN_NAV = [
-  { key: 'dashboard', label: 'Home', icon: Home },
-  { key: 'queue', label: 'Counter Terminals', icon: Monitor },
-  { key: 'requirements', label: 'Citizen Charter', icon: ScrollText },
-  { key: 'announcements', label: 'Notices & Circulars', icon: BellRing },
-  { key: 'queries', label: 'Citizen Grievance', icon: MessageSquareText },
-  { key: 'statistics', label: 'Statistics & Reports', icon: BarChart3 }
-];
-
-/* Desktop nav item: <a> or <button> (original underline style) */
-function NavItem({ as: Tag = 'button', active, icon: Icon, label, className = '', ...rest }) {
-  return (
-    <Tag
-      {...(Tag === 'button' ? { type: 'button' } : {})}
-      aria-current={active ? 'page' : undefined}
-      className={`inline-flex items-center gap-2 px-3.5 py-3 whitespace-nowrap border-b-2 cursor-pointer transition-colors duration-150 focus-visible:outline-none focus-visible:bg-white/10 ${
-        active
-          ? 'border-sky-400 text-white font-semibold bg-white/10'
-          : 'border-transparent text-slate-200 hover:text-white hover:bg-white/5'
-      } ${className}`}
-      {...rest}
-    >
-      <Icon className="size-3.5 opacity-80" strokeWidth={2} />
-      <span>{label}</span>
-    </Tag>
-  );
-}
-
-/* Mobile nav row (original style) */
-function MobileItem({ as: Tag = 'button', active, icon: Icon, label, className = '', ...rest }) {
-  return (
-    <Tag
-      {...(Tag === 'button' ? { type: 'button' } : {})}
-      aria-current={active ? 'page' : undefined}
-      className={`flex w-full items-center gap-2.5 py-2.5 px-3 rounded-lg text-left cursor-pointer transition-colors duration-150 ${
-        active ? 'bg-white/10 text-white font-semibold' : 'text-slate-100 hover:bg-white/10'
-      } ${className}`}
-      {...rest}
-    >
-      <Icon className="size-4 opacity-80" strokeWidth={2} />
-      <span>{label}</span>
-    </Tag>
-  );
-}
-
-export default function Header({
-  viewMode,
-  setViewMode,
-  activeNav,
-  setActiveNav,
-  adminTab,
-  setAdminTab
-}) {
+export default function Header({ viewMode }) {
   const { t, L } = useLanguage();
-  const { isAuthenticated, logout } = useAuth();
-  const [mobileOpen, setMobileOpen] = useState(false);
+  const { user, department, isAuthenticated, logout } = useAuth();
+  const [profileOpen, setProfileOpen] = useState(false);
+  const profileRef = useRef(null);
 
   const isAdminView = viewMode === 'admin';
 
   useEffect(() => {
-    if (!mobileOpen) return undefined;
-    const onKey = (e) => e.key === 'Escape' && setMobileOpen(false);
-    document.addEventListener('keydown', onKey);
-    return () => document.removeEventListener('keydown', onKey);
-  }, [mobileOpen]);
-
-  const scrollToSection = (e, key, targetId) => {
-    e.preventDefault();
-    setMobileOpen(false);
-    setActiveNav(key);
-    if (isAdminView) {
-      setViewMode('citizen');
-      window.history.pushState({}, '', '/');
-      setTimeout(() => {
-        document.getElementById(targetId)?.scrollIntoView({ behavior: 'smooth' });
-      }, 80);
-    } else {
-      document.getElementById(targetId)?.scrollIntoView({ behavior: 'smooth' });
-    }
-  };
-
-  const switchPortal = (mode) => {
-    setMobileOpen(false);
-    setViewMode(mode);
-    window.history.pushState({}, '', mode === 'admin' ? '/admin' : '/');
-  };
-
-  const selectAdminTab = (key) => {
-    setAdminTab(key);
-    setMobileOpen(false);
-  };
+    const handleClickOutside = (e) => {
+      if (profileRef.current && !profileRef.current.contains(e.target)) {
+        setProfileOpen(false);
+      }
+    };
+    const handleKeyDown = (e) => {
+      if (e.key === 'Escape') setProfileOpen(false);
+    };
+    document.addEventListener('mousedown', handleClickOutside);
+    document.addEventListener('keydown', handleKeyDown);
+    return () => {
+      document.removeEventListener('mousedown', handleClickOutside);
+      document.removeEventListener('keydown', handleKeyDown);
+    };
+  }, []);
 
   return (
-    <header
-      id="siteHeader"
-      className="sticky top-0 z-40 shadow-sm"
-    >
-      {/* ---------------- Masthead ---------------- */}
-      <div className="bg-[#0b1f45] text-white border-b border-white/10">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3 sm:py-3.5 flex flex-wrap sm:flex-nowrap items-center gap-x-3 gap-y-2.5 sm:gap-4">
+    <header id="siteHeader" className="sticky top-0 z-40 shadow-sm">
+      {/* ---------------- Unified Masthead ---------------- */}
+      <div className="bg-gradient-to-r from-[#0b1f45] to-[#132a5c] text-white border-b border-white/10">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4 sm:py-5 flex flex-wrap sm:flex-nowrap items-center gap-x-3 gap-y-2.5 sm:gap-4">
           {/* Emblem + office */}
-          <div className="order-1 flex flex-1 items-center gap-3 sm:gap-3.5 min-w-0">
-            <div className="size-11 sm:size-14 rounded-full bg-white p-1.5 shrink-0 grid place-items-center ring-2 ring-white/20 shadow-md">
+          <div className="order-1 flex flex-1 items-center gap-3 sm:gap-4 min-w-0">
+            <div className="size-12 sm:size-16 rounded-full bg-white p-1.5 shrink-0 grid place-items-center ring-2 ring-white/20 shadow-md">
               <img
                 src={NEPAL_EMBLEM_URL}
                 alt="Government of Nepal Emblem"
@@ -142,16 +46,16 @@ export default function Header({
               />
             </div>
 
-            <span aria-hidden="true" className="hidden sm:block h-10 w-px bg-white/15" />
+            <span aria-hidden="true" className="hidden sm:block h-12 w-px bg-white/15" />
 
             <div className="min-w-0">
-              <div className="text-[10.5px] sm:text-xs text-slate-300 font-medium leading-tight sm:truncate">
+              <div className="text-xs sm:text-[13px] text-slate-300 font-medium leading-tight sm:truncate">
                 {t('Government of Nepal · Ministry of Home Affairs')}
               </div>
-              <h1 className="m-0 mt-0.5 text-[15px] sm:text-lg font-bold leading-snug sm:truncate">
+              <h1 className="m-0 mt-0.5 text-base sm:text-xl font-bold leading-snug sm:truncate">
                 {t('District Administration Office, Kathmandu')}
               </h1>
-              <div className="hidden sm:block text-xs text-sky-300 font-medium truncate">
+              <div className="hidden sm:block text-xs sm:text-sm mt-0.5 text-sky-300 font-medium truncate">
                 {isAdminView
                   ? t('Smart Queue Management System (e-Queue MIS)')
                   : t('Smart Queue Management System (e-Queue Citizen Portal)')}
@@ -161,7 +65,7 @@ export default function Header({
 
           {/* Live status (desktop) */}
           <div className="order-2 hidden lg:flex items-center">
-            <div className="inline-flex items-center gap-2.5 h-9 px-4 rounded-full bg-white/[0.08] border border-white/15 text-xs font-semibold text-slate-100">
+            <div className="inline-flex items-center gap-2.5 h-10 px-4 rounded-full bg-white/[0.08] border border-white/15 text-[13px] font-semibold text-slate-100">
               <span className="status status-success status-xs"></span>
               <span>
                 {isAdminView
@@ -170,18 +74,6 @@ export default function Header({
               </span>
             </div>
           </div>
-
-          {/* Menu button: top-right on mobile, last on tablet */}
-          <button
-            type="button"
-            onClick={() => setMobileOpen((prev) => !prev)}
-            aria-label={L('Toggle menu', 'मेनु खोल्नुहोस् / बन्द गर्नुहोस्')}
-            aria-expanded={mobileOpen}
-            aria-controls="mobileNav"
-            className="order-2 sm:order-4 md:hidden grid place-items-center size-10 shrink-0 rounded-lg bg-white/10 hover:bg-white/20 border border-white/20 text-white transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400"
-          >
-            {mobileOpen ? <X className="size-5" /> : <Menu className="size-5" />}
-          </button>
 
           {/* Controls: second row on mobile (system name + toggles) */}
           <div className="order-3 basis-full sm:basis-auto flex items-center justify-between sm:justify-end gap-3 sm:gap-2 pt-2.5 sm:pt-0 border-t border-white/10 sm:border-0 shrink-0">
@@ -194,121 +86,122 @@ export default function Header({
               </span>
             </div>
 
-            <div className="flex items-center gap-2 shrink-0">
-              <div className="inline-flex items-center gap-1.5 p-1 rounded-xl bg-white/[0.06] border border-white/10">
+            <div className="flex items-center gap-2.5 shrink-0">
+              <div className="inline-flex items-center h-10 p-1 gap-0.5 rounded-full bg-white/[0.08] border border-white/15">
                 <LanguageToggle />
+                <span aria-hidden="true" className="h-4 w-px bg-white/15" />
                 <ThemeToggle />
               </div>
 
-              {isAdminView && (
-                <>
+              {isAdminView && isAuthenticated && (
+                <div ref={profileRef} className="relative">
                   <button
                     type="button"
-                    onClick={() => switchPortal('citizen')}
-                    className="hidden sm:inline-flex items-center gap-2 h-9 px-3.5 rounded-lg bg-white/10 hover:bg-white/20 border border-white/20 text-[13px] font-semibold text-white transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400"
+                    onClick={() => setProfileOpen((prev) => !prev)}
+                    aria-haspopup="menu"
+                    aria-expanded={profileOpen}
+                    aria-label={L('Officer Profile', 'अधिकृत प्रोफाइल')}
+                    className={`inline-flex items-center justify-center gap-2 h-10 px-2.5 sm:px-3 rounded-full bg-white/[0.08] hover:bg-white/[0.15] border text-white transition-all duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400 cursor-pointer ${
+                      profileOpen ? 'border-white/35 bg-white/[0.15]' : 'border-white/15'
+                    }`}
                   >
-                    <ArrowLeft className="size-4" />
-                    <span>{L('Citizen Portal', 'नागरिक पोर्टल')}</span>
+                    <span className="relative size-6 rounded-full bg-white/15 grid place-items-center shrink-0">
+                      <User className="size-3.5 text-white" strokeWidth={2.2} />
+                      <span className="absolute -bottom-0.5 -right-0.5 size-2 rounded-full bg-emerald-400 ring-2 ring-[#0f2450]" />
+                    </span>
+                    <ChevronDown
+                      className={`size-3.5 text-slate-300 transition-transform duration-200 ${
+                        profileOpen ? 'rotate-180' : ''
+                      }`}
+                    />
                   </button>
 
-                  {isAuthenticated && (
-                    <button
-                      type="button"
-                      onClick={logout}
-                      aria-label={t('Log Out')}
-                      className="inline-flex items-center justify-center gap-2 h-9 min-w-9 px-2.5 sm:px-3.5 rounded-lg bg-rose-600 hover:bg-rose-500 text-[13px] font-semibold text-white shadow-sm transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-rose-300"
+                  {profileOpen && (
+                    <div
+                      role="menu"
+                      className="animate-dropdown-in absolute right-0 top-full mt-2.5 w-80 rounded-2xl bg-base-100/98 backdrop-blur-md text-base-content border border-base-300/90 shadow-2xl shadow-base-content/15 overflow-hidden z-50"
                     >
-                      <LogOut className="size-4" />
-                      <span className="hidden sm:inline">{t('Log Out')}</span>
-                    </button>
+                      {/* Identity Header */}
+                      <div className="px-4 py-3.5 bg-base-200/40 border-b border-base-300/70 flex items-center gap-3.5">
+                        <div className="relative size-11 rounded-full bg-primary/10 border border-primary/20 text-primary dark:text-sky-300 grid place-items-center shrink-0 shadow-2xs">
+                          <svg
+                            viewBox="0 0 24 24"
+                            aria-hidden="true"
+                            className="size-6 fill-current opacity-85"
+                          >
+                            <path d="M12 12a4.25 4.25 0 1 0 0-8.5 4.25 4.25 0 0 0 0 8.5Zm0 2c-3.87 0-7 2.02-7 4.5V20a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-1.5c0-2.48-3.13-4.5-7-4.5Z" />
+                          </svg>
+                          <span className="absolute bottom-0 right-0 size-2.5 rounded-full bg-emerald-500 ring-2 ring-base-100" />
+                        </div>
+                        <div className="min-w-0 flex-1 space-y-1">
+                          <div className="font-bold text-[15px] text-base-content leading-tight tracking-tight truncate">
+                            {user?.name?.en || 'Khimraj Bhusal'}
+                          </div>
+                          <div className="inline-flex items-center text-[11px] font-semibold text-primary dark:text-sky-300 bg-primary/8 border border-primary/15 px-2 py-0.5 rounded-md">
+                            {L('Information Officer · Section Officer', 'सूचना अधिकृत · शाखा अधिकृत')}
+                          </div>
+                        </div>
+                      </div>
+
+                      {/* Structured Officer Metadata */}
+                      <div className="px-4 py-3 space-y-2 text-xs">
+                        <div className="flex items-center justify-between gap-3 py-0.5">
+                          <span className="inline-flex items-center gap-1.5 text-base-content/55 font-medium">
+                            <BadgeCheck className="size-3.5 shrink-0" />
+                            <span>{L('Emp ID', 'कर्मचारी नं.')}</span>
+                          </span>
+                          <span className="font-mono text-[11.5px] font-semibold text-base-content/90">
+                            DAO-KTM-2081/042
+                          </span>
+                        </div>
+
+                        <div className="flex items-center justify-between gap-3 py-0.5">
+                          <span className="inline-flex items-center gap-1.5 text-base-content/55 font-medium">
+                            <MapPin className="size-3.5 shrink-0" />
+                            <span>{L('Workstation', 'कार्यकक्ष')}</span>
+                          </span>
+                          <span className="font-semibold text-base-content/90">
+                            {department === 'nid'
+                              ? L('Room 104 · Counter 4', 'कोठा १०४ · काउन्टर ४')
+                              : L('Room 102 · Counter 1', 'कोठा १०२ · काउन्टर १')}
+                          </span>
+                        </div>
+
+                        <div className="flex items-center justify-between gap-3 py-0.5">
+                          <span className="inline-flex items-center gap-1.5 text-base-content/55 font-medium">
+                            <ShieldCheck className="size-3.5 shrink-0" />
+                            <span>{L('Status', 'स्थिति')}</span>
+                          </span>
+                          <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full bg-emerald-500/10 border border-emerald-500/20 text-emerald-700 dark:text-emerald-300 text-[11px] font-semibold">
+                            <span className="size-1.5 rounded-full bg-emerald-500 animate-pulse" />
+                            <span>{L('Online (Active Duty)', 'ड्यूटीमा सक्रिय')}</span>
+                          </span>
+                        </div>
+                      </div>
+
+                      {/* Footer Action */}
+                      <div className="p-2.5 border-t border-base-300/70 bg-base-200/30">
+                        <button
+                          type="button"
+                          role="menuitem"
+                          onClick={() => {
+                            setProfileOpen(false);
+                            logout();
+                          }}
+                          className="group w-full flex items-center justify-center gap-2 h-9.5 px-3.5 rounded-xl border border-red-500/20 bg-red-500/[0.06] hover:bg-red-500/[0.13] hover:border-red-500/35 text-xs sm:text-[13px] font-semibold text-red-600 dark:text-red-400 shadow-2xs active:scale-[0.98] transition-all duration-150 cursor-pointer"
+                        >
+                          <Power className="size-3.5 shrink-0 group-hover:scale-110 transition-transform duration-150" strokeWidth={2.3} />
+                          <span>{t('Log Out')}</span>
+                        </button>
+                      </div>
+                    </div>
                   )}
-                </>
+                </div>
               )}
             </div>
           </div>
         </div>
       </div>
-
-      {/* ---------------- Secondary navigation ---------------- */}
-      <nav
-        aria-label={L('Main navigation', 'मुख्य नेभिगेसन')}
-        className="bg-[#132a5c] text-slate-100 text-xs font-medium border-b border-white/10"
-      >
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 hidden md:flex items-center gap-1 overflow-x-auto">
-          {!isAdminView ? (
-            CITIZEN_NAV.map((item) => (
-              <NavItem
-                key={item.key}
-                as="a"
-                href={`#${item.target}`}
-                onClick={(e) => scrollToSection(e, item.key, item.target)}
-                active={activeNav === item.key}
-                icon={item.icon}
-                label={t(item.label)}
-              />
-            ))
-          ) : (
-            <>
-              {ADMIN_NAV.map((item) => (
-                <NavItem
-                  key={item.key}
-                  onClick={() => setAdminTab(item.key)}
-                  active={adminTab === item.key}
-                  icon={item.icon}
-                  label={t(item.label)}
-                />
-              ))}
-              <NavItem
-                onClick={() => switchPortal('citizen')}
-                active={false}
-                icon={ArrowLeft}
-                label={t('Public Citizen Portal')}
-                className="ml-auto"
-              />
-            </>
-          )}
-        </div>
-
-        {/* Mobile dropdown */}
-        {mobileOpen && (
-          <div id="mobileNav" className="md:hidden bg-[#0f224a] border-t border-white/10">
-            <div className="px-3 py-3 flex flex-col gap-0.5">
-              {!isAdminView ? (
-                CITIZEN_NAV.map((item) => (
-                  <MobileItem
-                    key={item.key}
-                    as="a"
-                    href={`#${item.target}`}
-                    onClick={(e) => scrollToSection(e, item.key, item.target)}
-                    active={activeNav === item.key}
-                    icon={item.icon}
-                    label={t(item.label)}
-                  />
-                ))
-              ) : (
-                <>
-                  {ADMIN_NAV.map((item) => (
-                    <MobileItem
-                      key={item.key}
-                      onClick={() => selectAdminTab(item.key)}
-                      active={adminTab === item.key}
-                      icon={item.icon}
-                      label={t(item.label)}
-                    />
-                  ))}
-                  <div className="my-1.5 h-px bg-white/10" />
-                  <MobileItem
-                    onClick={() => switchPortal('citizen')}
-                    active={false}
-                    icon={ArrowLeft}
-                    label={t('Public Citizen Portal')}
-                  />
-                </>
-              )}
-            </div>
-          </div>
-        )}
-      </nav>
     </header>
   );
 }

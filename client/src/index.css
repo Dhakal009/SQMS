@@ -82,3 +82,153 @@ html.a11y-noanim *, html.a11y-noanim *::before, html.a11y-noanim *::after {
   animation: none !important;
   transition: none !important;
 }
+
+@keyframes toastSlideIn {
+  0% {
+    opacity: 0;
+    transform: translate3d(20px, -10px, 0) scale(0.96);
+  }
+  100% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+}
+
+@keyframes toastProgress {
+  0% {
+    transform: scaleX(1);
+  }
+  100% {
+    transform: scaleX(0);
+  }
+}
+
+.animate-toast-in {
+  animation: toastSlideIn 0.28s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+.animate-toast-progress {
+  transform-origin: left center;
+  animation: toastProgress 3.8s linear forwards;
+}
+
+/* ---------------- SQMS Motion System (GPU-composited transform & opacity) ---------------- */
+@keyframes sqmsFadeUp {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, 14px, 0);
+  }
+  100% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+@keyframes sqmsPopIn {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, 8px, 0) scale(0.96);
+  }
+  100% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+}
+
+@keyframes sqmsDropdownIn {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, -6px, 0) scale(0.98);
+  }
+  100% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+}
+
+@keyframes sqmsMsgIn {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, 8px, 0);
+  }
+  100% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+@keyframes sqmsTokenPop {
+  0% {
+    opacity: 0.7;
+    transform: scale(0.94);
+  }
+  45% {
+    opacity: 1;
+    transform: scale(1.06);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+.animate-fade-up {
+  animation: sqmsFadeUp 0.42s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+.animate-pop-in {
+  animation: sqmsPopIn 0.24s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+.animate-dropdown-in {
+  transform-origin: top center;
+  animation: sqmsDropdownIn 0.18s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+.animate-msg-in {
+  animation: sqmsMsgIn 0.22s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+.animate-token-pop {
+  animation: sqmsTokenPop 0.45s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.stagger-1 { animation-delay: 40ms; }
+.stagger-2 { animation-delay: 85ms; }
+.stagger-3 { animation-delay: 130ms; }
+.stagger-4 { animation-delay: 175ms; }
+.stagger-5 { animation-delay: 220ms; }
+.stagger-6 { animation-delay: 265ms; }
+
+.sqms-card-interactive {
+  transition: transform 220ms cubic-bezier(0.16, 1, 0.3, 1), box-shadow 220ms ease, border-color 220ms ease;
+}
+
+.sqms-card-interactive:hover {
+  transform: translate3d(0, -2px, 0);
+}
+
+@keyframes sqmsBarGrow {
+  0% {
+    opacity: 0.35;
+    transform: scaleY(0);
+  }
+  100% {
+    opacity: 1;
+    transform: scaleY(1);
+  }
+}
+
+.animate-bar-grow {
+  transform-origin: bottom center;
+  animation: sqmsBarGrow 0.52s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}

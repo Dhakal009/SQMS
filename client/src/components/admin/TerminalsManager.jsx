@@ -1,5 +1,5 @@
-import React, { useState } from 'react';
-import { Server, Settings, Save } from 'lucide-react';
+import React, { useState, useEffect } from 'react';
+import { Server, Settings, Save, Loader2, ArrowLeftRight } from 'lucide-react';
 import { api } from '../../services/api.js';
 import { useLanguage } from '../../context/LanguageContext.jsx';
 import SelectDropdown from '../common/SelectDropdown.jsx';
@@ -19,10 +19,23 @@ export default function TerminalsManager({
   );
   const [deskStatus, setDeskStatus] = useState('OPEN');
   const [deskNotice, setDeskNotice] = useState(activeDeptData?.activeNotice?.en || '');
+  const [togglingCounter, setTogglingCounter] = useState(null);
+
+  useEffect(() => {
+    setAvgDuration(activeDeptData?.estimatedWaitMinutesPerPerson || 4);
+    setDeskNotice(activeDeptData?.activeNotice?.en ?? '');
+  }, [department, activeDeptData?.estimatedWaitMinutesPerPerson, activeDeptData?.activeNotice?.en]);
 
   const cycleCounterStatus = async (counterNum, currentStatus) => {
+    if (togglingCounter !== null) return;
     const order = ['OPEN', 'ON_BREAK', 'CLOSED'];
     const nextStatus = order[(order.indexOf(currentStatus) + 1) % order.length];
+    const statusLabels = {
+      OPEN: L('Active', 'सक्रिय'),
+      ON_BREAK: L('On Break', 'विश्राम'),
+      CLOSED: L('Closed', 'बन्द')
+    };
+    setTogglingCounter(counterNum);
     try {
       const updated = await api.patch(`/departments/${department}/counters/${counterNum}`, {
         status: nextStatus
@@ -30,13 +43,15 @@ export default function TerminalsManager({
       onQueueUpdated(updated);
       showToast(
         L(
-          `Counter ${counterNum} status set to ${nextStatus}`,
-          `काउन्टर ${counterNum} स्थिति ${nextStatus} मा बदल्न सफल`
+          `Counter ${counterNum} status set to ${statusLabels[nextStatus]}`,
+          `काउन्टर ${counterNum} स्थिति ${statusLabels[nextStatus]} मा अद्यावधिक गरियो`
         ),
-        'info'
+        nextStatus === 'OPEN' ? 'success' : 'info'
       );
     } catch (err) {
       showToast(err.message, 'error');
+    } finally {
+      setTogglingCounter(null);
     }
   };
 
@@ -47,12 +62,17 @@ export default function TerminalsManager({
         estimatedWaitMinutesPerPerson: Number(avgDuration) || 4,
         deskStatus,
         counterNumber: primaryCounter,
-        activeNotice: deskNotice.trim()
-          ? { en: deskNotice.trim(), ne: deskNotice.trim() }
-          : undefined
+        activeNotice: {
+          en: deskNotice.trim(),
+          ne: deskNotice.trim()
+        }
       });
       onQueueUpdated(updated);
-      showToast(L('Counter settings applied & broadcast.', 'काउन्टर सेटिङ लागू गरियो।'));
+      showToast(
+        deskNotice.trim()
+          ? L('Counter settings applied & broadcast.', 'काउन्टर सेटिङ लागू गरियो।')
+          : L('Notice cleared & desk settings applied.', 'सूचना हटाइयो र सेटिङ लागू गरियो।')
+      );
     } catch (err) {
       showToast(err.message, 'error');
     }
@@ -61,27 +81,32 @@ export default function TerminalsManager({
   const counters = activeDeptData?.counters || [];
 
   return (
-    <div className="space-y-5">
+    <div className="space-y-4">
       {/* Counter Roster Table */}
-      <div className="card bg-base-100 border border-base-300 rounded-2xl shadow-xs overflow-hidden">
-        <div className="bg-base-100 text-base-content border-b border-base-300 px-5 py-4 flex items-center gap-2.5 font-bold text-xs sm:text-sm">
-          <Server className="size-4 text-primary" />
-          <span>
-            {isNid
-              ? L('Active Counter Roster — National ID (NID)', 'सक्रिय काउन्टर तालिका — राष्ट्रिय परिचयपत्र')
-              : L('Active Counter Roster — Citizenship Division', 'सक्रिय काउन्टर तालिका — नागरिकता फाँट')}
+      <div className="card bg-base-100 border border-base-300/80 rounded-2xl shadow-xs overflow-hidden">
+        <div className="bg-base-100 text-base-content border-b border-base-300/80 px-4 py-3 flex items-center justify-between gap-2.5 font-bold text-xs sm:text-sm">
+          <div className="flex items-center gap-2">
+            <Server className="size-4 text-base-content/60" />
+            <span>
+              {isNid
+                ? L('Active Counter Roster — National ID (NID)', 'सक्रिय काउन्टर तालिका — राष्ट्रिय परिचयपत्र')
+                : L('Active Counter Roster — Citizenship Division', 'सक्रिय काउन्टर तालिका — नागरिकता फाँट')}
+            </span>
+          </div>
+          <span className="text-[11px] font-medium text-base-content/50">
+            {counters.length} {L('Terminals', 'टर्मिनल')}
           </span>
         </div>
 
         <div className="overflow-x-auto">
-          <table className="table table-zebra text-xs sm:text-sm [&_:is(th,td):first-child]:pl-5 [&_:is(th,td):last-child]:pr-5">
+          <table className="table table-sm text-xs sm:text-sm [&_:is(th,td):first-child]:pl-4 [&_:is(th,td):last-child]:pr-4 [&_th]:py-2.5 [&_td]:py-2.5">
             <thead>
-              <tr className="bg-base-200 text-base-content/70">
-                <th>{L('Counter', 'काउन्टर')}</th>
-                <th>{L('Service Function', 'सेवा प्रकार')}</th>
-                <th>{L('Assigned Operator', 'काउन्टर अधिकृत')}</th>
-                <th>{L('Serving Token', 'सेवारत टोकन')}</th>
-                <th>{L('Status (Click to Toggle)', 'स्थिति')}</th>
+              <tr className="border-b border-base-300/80 text-[11px] uppercase tracking-wider text-base-content/55">
+                <th className="font-semibold">{L('Counter', 'काउन्टर')}</th>
+                <th className="font-semibold">{L('Service Function', 'सेवा प्रकार')}</th>
+                <th className="font-semibold">{L('Assigned Operator', 'काउन्टर अधिकृत')}</th>
+                <th className="font-semibold">{L('Serving Token', 'सेवारत टोकन')}</th>
+                <th className="font-semibold">{L('Status', 'स्थिति')}</th>
               </tr>
             </thead>
             <tbody>
@@ -89,31 +114,40 @@ export default function TerminalsManager({
                 const isOpen = c.status === 'OPEN';
                 const isBreak = c.status === 'ON_BREAK' || c.status === 'BREAK';
                 return (
-                  <tr key={c.counterNumber}>
-                    <td className="font-bold whitespace-nowrap">Counter {c.counterNumber}</td>
-                    <td>{isNe ? c.functionNe || c.counterName : c.counterName}</td>
-                    <td>{c.officerName || 'Section Officer'}</td>
-                    <td className="font-bold tabular-nums">{tok(c.currentToken || activeDeptData?.serving)}</td>
+                  <tr key={c.counterNumber} className="hover:bg-base-200/40 transition-colors border-b border-base-300/50 last:border-b-0">
+                    <td className="font-semibold whitespace-nowrap">Counter {c.counterNumber}</td>
+                    <td className="text-base-content/80">{isNe ? c.functionNe || c.counterName : c.counterName}</td>
+                    <td className="text-base-content/75">{c.officerName || 'Section Officer'}</td>
+                    <td className="font-semibold tabular-nums">{tok(c.currentToken || activeDeptData?.serving)}</td>
                     <td>
                       <button
                         type="button"
+                        disabled={togglingCounter === c.counterNumber}
                         onClick={() => cycleCounterStatus(c.counterNumber, c.status)}
-                        className={`badge badge-md font-bold cursor-pointer whitespace-nowrap gap-1.5 py-2.5 px-3 rounded-lg ${
-                          isOpen
-                            ? 'badge-success text-white'
-                            : isBreak
-                            ? 'badge-warning text-amber-950'
-                            : 'badge-error text-white'
-                        }`}
+                        title={L('Click to cycle counter status', 'स्थिति परिवर्तन गर्न क्लिक गर्नुहोस्')}
+                        className="group inline-flex items-center gap-2 h-8 px-2.5 rounded-lg border border-base-300/80 bg-transparent hover:bg-base-200/60 text-xs font-medium text-base-content/85 whitespace-nowrap cursor-pointer active:scale-95 transition-all duration-150"
                       >
-                        <span className="status status-xs bg-current"></span>
+                        {togglingCounter === c.counterNumber ? (
+                          <Loader2 className="size-3.5 animate-spin shrink-0 text-base-content/60" />
+                        ) : (
+                          <span
+                            className={`size-2 rounded-full shrink-0 ${
+                              isOpen
+                                ? 'bg-emerald-500 animate-pulse'
+                                : isBreak
+                                ? 'bg-amber-500'
+                                : 'bg-red-500'
+                            }`}
+                          />
+                        )}
                         <span>
                           {isOpen
-                            ? L('Active (सक्रिय)', 'सक्रिय')
+                            ? L('Active', 'सक्रिय')
                             : isBreak
-                            ? L('Break (विश्राम)', 'विश्राम')
-                            : L('Closed (बन्द)', 'बन्द')}
+                            ? L('On Break', 'विश्राम')
+                            : L('Closed', 'बन्द')}
                         </span>
+                        <ArrowLeftRight className="size-3 opacity-40 group-hover:opacity-80 transition-opacity shrink-0" />
                       </button>
                     </td>
                   </tr>
@@ -125,15 +159,15 @@ export default function TerminalsManager({
       </div>
 
       {/* Counter Terminal Settings Card */}
-      <div className="card bg-base-100 border border-base-300 rounded-2xl shadow-xs overflow-hidden">
-        <div className="bg-base-100 text-base-content border-b border-base-300 px-5 py-4 flex items-center gap-2.5 font-bold text-xs sm:text-sm">
-          <Settings className="size-4 text-primary" />
+      <div className="card bg-base-100 border border-base-300/80 rounded-2xl shadow-xs overflow-visible">
+        <div className="bg-base-100 text-base-content border-b border-base-300/80 px-4 py-3 flex items-center gap-2 font-bold text-xs sm:text-sm rounded-t-2xl">
+          <Settings className="size-4 text-base-content/60" />
           <span>{L('Counter Terminal Settings', 'काउन्टर टर्मिनल सेटिङ')}</span>
         </div>
-        <form onSubmit={handleApplySettings} className="p-5 space-y-4">
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+        <form onSubmit={handleApplySettings} className="p-4 space-y-3.5">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
             <div>
-              <label className="block text-xs font-bold mb-1.5">
+              <label className="block text-xs font-semibold text-base-content/75 mb-1.5">
                 {L('Average Processing Duration (minutes)', 'औसत कार्य अवधि (मिनेट)')}
               </label>
               <input
@@ -142,12 +176,12 @@ export default function TerminalsManager({
                 max="30"
                 value={avgDuration}
                 onChange={(e) => setAvgDuration(e.target.value)}
-                className="input h-11 w-full bg-base-100 border-base-300 rounded-xl text-sm tabular-nums"
+                className="input h-10 w-full bg-base-100 border-base-300 rounded-xl text-sm tabular-nums focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/15 transition-all"
               />
             </div>
 
             <div>
-              <label className="block text-xs font-bold mb-1.5">
+              <label className="block text-xs font-semibold text-base-content/75 mb-1.5">
                 {L('Desk Status', 'काउन्टर स्थिति')}
               </label>
               <SelectDropdown
@@ -163,7 +197,7 @@ export default function TerminalsManager({
           </div>
 
           <div>
-            <label className="block text-xs font-bold mb-1.5">
+            <label className="block text-xs font-semibold text-base-content/75 mb-1.5">
               {L('Department Ticker Notice (Visible on Citizen Portal)', 'विभागीय सूचना (नागरिक पोर्टलमा देखिने)')}
             </label>
             <textarea
@@ -171,14 +205,19 @@ export default function TerminalsManager({
               value={deskNotice}
               onChange={(e) => setDeskNotice(e.target.value)}
               placeholder="e.g. Please bring original birth certificates for descent citizenship applications."
-              className="textarea textarea-bordered w-full bg-base-100 border-base-300 rounded-xl text-sm"
+              className="textarea textarea-bordered w-full bg-base-100 border-base-300 rounded-xl text-sm focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/15 transition-all"
             />
           </div>
 
-          <button type="submit" className="btn btn-md btn-primary rounded-xl font-bold gap-2">
-            <Save className="size-4" />
-            <span>{L('Apply Desk Settings', 'सेटिङ लागू गर्नुहोस्')}</span>
-          </button>
+          <div className="flex justify-end pt-0.5">
+            <button
+              type="submit"
+              className="inline-flex items-center justify-center gap-2 h-9 px-4 rounded-xl border border-base-300 bg-base-200/50 hover:bg-base-200 text-base-content text-xs sm:text-sm font-semibold active:scale-[0.98] transition-all duration-150 cursor-pointer"
+            >
+              <Save className="size-3.5 text-base-content/70" />
+              <span>{L('Apply Desk Settings', 'सेटिङ लागू गर्नुहोस्')}</span>
+            </button>
+          </div>
         </form>
       </div>
     </div>

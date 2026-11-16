@@ -52,6 +52,7 @@ export default function AIChatbotModal({
   const [chatPingHidden, setChatPingHidden] = useState(false);
   const [chatInput, setChatInput] = useState('');
   const [chatTyping, setChatTyping] = useState(false);
+  const [forwardingId, setForwardingId] = useState(null);
   const [messages, setMessages] = useState([]);
   const bodyRef = useRef(null);
   const inputRef = useRef(null);
@@ -292,26 +293,104 @@ export default function AIChatbotModal({
     setChatInput('');
     setChatTyping(true);
 
-    setTimeout(async () => {
+    setTimeout(() => {
       const reply = getBotReply(text);
-      if (!reply.matched) {
-        try {
-          const created = await api.post('/queries', {
-            citizenName: 'Citizen (AI Chat)',
-            queryText: text,
-            channel: 'ai_chat',
-            departmentCode: service,
-            category: activeChecklistKey
-          });
-          setInquiries((prev) => [created, ...prev]);
-        } catch {
-          // Ignore network error
-        }
-      }
       setChatTyping(false);
+
+      if (!reply.matched) {
+        setMessages((prev) => [
+          ...prev,
+          {
+            id: 'b-' + Date.now(),
+            who: 'bot',
+            html: L(
+              "I don't have an exact automated answer for that. Would you like me to forward your question to the <strong>Information Officer</strong>?",
+              'मसँग यसको सटीक स्वचालित उत्तर छैन। के म तपाईंको प्रश्न <strong>सूचना अधिकृत</strong>कहाँ पठाऊँ?'
+            ),
+            pendingForwardText: text,
+            forwardState: 'pending'
+          }
+        ]);
+        return;
+      }
+
       setMessages((prev) => [...prev, { id: 'b-' + Date.now(), who: 'bot', html: reply.html }]);
     }, 420);
   };
+
+  const handleConfirmForward = async (msgId, queryText) => {
+    if (forwardingId) return;
+    setForwardingId(msgId);
+    try {
+      const created = await api.post('/queries', {
+        citizenName: 'Citizen (AI Chat)',
+        queryText,
+        channel: 'ai_chat',
+        departmentCode: service,
+        category: activeChecklistKey
+      });
+      setInquiries((prev) => [created, ...prev]);
+      setMessages((prev) => [
+        ...prev.map((m) => (m.id === msgId ? { ...m, forwardState: 'sent' } : m)),
+        {
+          id: 'b-' + Date.now(),
+          who: 'bot',
+          html: getForwardedReply()
+        }
+      ]);
+    } catch {
+      setMessages((prev) => [
+        ...prev,
+        {
+          id: 'b-' + Date.now(),
+          who: 'bot',
+          html: L(
+            'Could not forward right now. Please try again or use the Ask a Question form.',
+            'अहिले पठाउन सकिएन। कृपया फेरि प्रयास गर्नुहोस् वा प्रश्न फारम प्रयोग गर्नुहोस्।'
+          )
+        }
+      ]);
+    } finally {
+      setForwardingId(null);
+    }
+  };
+
+  const handleCancelForward = (msgId) => {
+    setMessages((prev) => [
+      ...prev.map((m) => (m.id === msgId ? { ...m, forwardState: 'cancelled' } : m)),
+      {
+        id: 'b-' + Date.now(),
+        who: 'bot',
+        html: L(
+          'Okay, not forwarded. Feel free to ask another question!',
+          'ठीक छ, पठाइएन। कृपया अर्को प्रश्न सोध्नुहोस्!'
+        )
+      }
+    ]);
+  };
+
+  const allSuggestions = [
+    { label: t('Required documents'), prompt: 'What documents do I need?', keywords: 'document paper citizenship requirement' },
+    { label: t('Office hours'), prompt: 'What are your office hours?', keywords: 'time open close schedule friday' },
+    { label: t('Token & queue'), prompt: 'How do I get a token?', keywords: 'token queue line number' },
+    { label: t('Lost certificate'), prompt: 'I lost my citizenship certificate, what do I do?', keywords: 'lost copy duplicate police fir' },
+    { label: t('NID enrolment'), prompt: 'What do I need for NID enrolment?', keywords: 'nid national identity biometric' },
+    { label: t('Fees'), prompt: 'What is the fee?', keywords: 'fee cost price charge free' },
+    { label: L('Marriage-based', 'विवाहमा आधारित'), prompt: 'What documents are needed for marriage-based citizenship?', keywords: 'marriage spouse wife husband' },
+    { label: L('Counter rooms', 'काउन्टर कोठा'), prompt: 'Where are the citizenship and NID counters located?', keywords: 'room counter desk location where' },
+    { label: L('Processing time', 'लाग्ने समय'), prompt: 'How long does citizenship or NID processing take?', keywords: 'how long duration minutes wait' }
+  ];
+
+  const trimmedQuery = chatInput.trim().toLowerCase();
+  const matchedSuggestions = trimmedQuery
+    ? allSuggestions.filter(
+        (s) =>
+          s.label.toLowerCase().includes(trimmedQuery) ||
+          s.prompt.toLowerCase().includes(trimmedQuery) ||
+          s.keywords.includes(trimmedQuery)
+      )
+    : allSuggestions;
+  const visibleSuggestions = matchedSuggestions.length > 0 ? matchedSuggestions : allSuggestions;
 
   return (
     <>
@@ -352,7 +431,7 @@ export default function AIChatbotModal({
           id="aiChatPanel"
           role="dialog"
           aria-label="e-Queue AI Assistant"
-          className="fixed right-3 sm:right-[86px] bottom-[18px] z-50 w-[340px] max-w-[calc(100vw-24px)] max-h-[calc(100dvh-48px)] bg-white dark:bg-[#151b2b] border border-[#d6deeb] dark:border-[#2a3244] rounded-[12px] shadow-[0_14px_40px_rgba(11,31,69,0.24),0_4px_12px_rgba(11,31,69,0.1)] dark:shadow-[0_14px_40px_rgba(0,0,0,0.6),0_4px_12px_rgba(0,0,0,0.3)] flex flex-col overflow-hidden"
+          className="animate-pop-in origin-bottom-right fixed right-3 sm:right-[86px] bottom-[18px] z-50 w-[340px] max-w-[calc(100vw-24px)] max-h-[calc(100dvh-48px)] bg-white dark:bg-[#151b2b] border border-[#d6deeb] dark:border-[#2a3244] rounded-[12px] shadow-[0_14px_40px_rgba(11,31,69,0.24),0_4px_12px_rgba(11,31,69,0.1)] dark:shadow-[0_14px_40px_rgba(0,0,0,0.6),0_4px_12px_rgba(0,0,0,0.3)] flex flex-col overflow-hidden"
         >
           {/* Chat Header */}
           <div className="flex items-center gap-2.5 px-[14px] py-[11px] bg-[#0b1f45] text-white rounded-t-[12px]">
@@ -392,7 +471,7 @@ export default function AIChatbotModal({
             {messages.map((m) => (
               <div
                 key={m.id}
-                className={`flex items-end gap-[7px] max-w-[94%] ${
+                className={`animate-msg-in flex items-end gap-[7px] max-w-[94%] ${
                   m.who === 'user' ? 'self-end flex-row-reverse' : ''
                 }`}
               >
@@ -403,14 +482,38 @@ export default function AIChatbotModal({
                 >
                   {m.who === 'bot' ? 'AI' : 'You'}
                 </div>
-                <div
-                  className={`px-[11px] py-[8px] rounded-[11px] text-[13px] leading-[1.5] break-words ${
-                    m.who === 'bot'
-                      ? 'bg-white dark:bg-[#1c2438] text-[#0f172a] dark:text-[#edf0f7] border border-[#d6deeb] dark:border-[#2a3244] rounded-bl-[3px] [&_strong]:text-[#0b1f45] dark:[&_strong]:text-white'
-                      : 'bg-[#1a56db] text-white rounded-br-[3px]'
-                  }`}
-                  dangerouslySetInnerHTML={{ __html: m.html }}
-                />
+                <div className="flex flex-col gap-1.5 min-w-0">
+                  <div
+                    className={`px-[11px] py-[8px] rounded-[11px] text-[13px] leading-[1.5] break-words ${
+                      m.who === 'bot'
+                        ? 'bg-white dark:bg-[#1c2438] text-[#0f172a] dark:text-[#edf0f7] border border-[#d6deeb] dark:border-[#2a3244] rounded-bl-[3px] [&_strong]:text-[#0b1f45] dark:[&_strong]:text-white'
+                        : 'bg-[#1a56db] text-white rounded-br-[3px]'
+                    }`}
+                    dangerouslySetInnerHTML={{ __html: m.html }}
+                  />
+                  {m.forwardState === 'pending' && (
+                    <div className="flex flex-wrap items-center gap-1.5">
+                      <button
+                        type="button"
+                        disabled={forwardingId === m.id}
+                        onClick={() => handleConfirmForward(m.id, m.pendingForwardText)}
+                        className="px-2.5 py-1 rounded-lg bg-[#1a56db] hover:bg-[#1545b5] text-white text-[11px] font-semibold transition-colors cursor-pointer disabled:opacity-60"
+                      >
+                        {forwardingId === m.id
+                          ? L('Forwarding…', 'पठाउँदैछ…')
+                          : L('Yes, Forward to Officer', 'हो, अधिकृतकहाँ पठाउनुहोस्')}
+                      </button>
+                      <button
+                        type="button"
+                        disabled={forwardingId === m.id}
+                        onClick={() => handleCancelForward(m.id)}
+                        className="px-2.5 py-1 rounded-lg bg-white dark:bg-[#1c2438] border border-[#d6deeb] dark:border-[#2a3244] text-[#475569] dark:text-[#cbd5e1] hover:bg-slate-100 dark:hover:bg-[#232d45] text-[11px] font-semibold transition-colors cursor-pointer"
+                      >
+                        {L('No, Cancel', 'होइन, रद्द गर्नुहोस्')}
+                      </button>
+                    </div>
+                  )}
+                </div>
               </div>
             ))}
 
@@ -426,53 +529,25 @@ export default function AIChatbotModal({
             )}
           </div>
 
-          {/* Prompt Chips */}
+          {/* Prompt Chips (filtered live while typing) */}
           <div
             id="chatChips"
-            className="flex flex-wrap gap-1.5 px-3 py-2.5 bg-white dark:bg-[#151b2b] border-t border-[#d6deeb] dark:border-[#2a3244]"
+            className="flex items-center gap-1.5 overflow-x-auto [scrollbar-width:thin] [&::-webkit-scrollbar]:h-1.5 [&::-webkit-scrollbar-track]:bg-transparent [&::-webkit-scrollbar-thumb]:rounded-full [&::-webkit-scrollbar-thumb]:bg-slate-300 dark:[&::-webkit-scrollbar-thumb]:bg-slate-600 px-3 py-2 bg-[#f8fafc] dark:bg-[#111726] border-t border-[#e2e8f0] dark:border-[#2a3244]"
           >
-            <button
-              type="button"
-              onClick={() => handleSend('What documents do I need?')}
-              className="bg-[#eff6ff] dark:bg-[#1c2438] border border-[#c9dbfb] dark:border-[#2a3244] text-[#1d4ed8] dark:text-[#c9d3ea] hover:bg-[#1a56db] hover:text-white hover:border-[#1a56db] rounded-[20px] px-2.5 py-[5px] text-[11px] font-semibold leading-[1.2] transition-colors whitespace-nowrap cursor-pointer"
-            >
-              {t('Required documents')}
-            </button>
-            <button
-              type="button"
-              onClick={() => handleSend('What are your office hours?')}
-              className="bg-[#eff6ff] dark:bg-[#1c2438] border border-[#c9dbfb] dark:border-[#2a3244] text-[#1d4ed8] dark:text-[#c9d3ea] hover:bg-[#1a56db] hover:text-white hover:border-[#1a56db] rounded-[20px] px-2.5 py-[5px] text-[11px] font-semibold leading-[1.2] transition-colors whitespace-nowrap cursor-pointer"
-            >
-              {t('Office hours')}
-            </button>
-            <button
-              type="button"
-              onClick={() => handleSend('How do I get a token?')}
-              className="bg-[#eff6ff] dark:bg-[#1c2438] border border-[#c9dbfb] dark:border-[#2a3244] text-[#1d4ed8] dark:text-[#c9d3ea] hover:bg-[#1a56db] hover:text-white hover:border-[#1a56db] rounded-[20px] px-2.5 py-[5px] text-[11px] font-semibold leading-[1.2] transition-colors whitespace-nowrap cursor-pointer"
-            >
-              {t('Token & queue')}
-            </button>
-            <button
-              type="button"
-              onClick={() => handleSend('I lost my citizenship certificate, what do I do?')}
-              className="bg-[#eff6ff] dark:bg-[#1c2438] border border-[#c9dbfb] dark:border-[#2a3244] text-[#1d4ed8] dark:text-[#c9d3ea] hover:bg-[#1a56db] hover:text-white hover:border-[#1a56db] rounded-[20px] px-2.5 py-[5px] text-[11px] font-semibold leading-[1.2] transition-colors whitespace-nowrap cursor-pointer"
-            >
-              {t('Lost certificate')}
-            </button>
-            <button
-              type="button"
-              onClick={() => handleSend('What do I need for NID enrolment?')}
-              className="bg-[#eff6ff] dark:bg-[#1c2438] border border-[#c9dbfb] dark:border-[#2a3244] text-[#1d4ed8] dark:text-[#c9d3ea] hover:bg-[#1a56db] hover:text-white hover:border-[#1a56db] rounded-[20px] px-2.5 py-[5px] text-[11px] font-semibold leading-[1.2] transition-colors whitespace-nowrap cursor-pointer"
-            >
-              {t('NID enrolment')}
-            </button>
-            <button
-              type="button"
-              onClick={() => handleSend('What is the fee?')}
-              className="bg-[#eff6ff] dark:bg-[#1c2438] border border-[#c9dbfb] dark:border-[#2a3244] text-[#1d4ed8] dark:text-[#c9d3ea] hover:bg-[#1a56db] hover:text-white hover:border-[#1a56db] rounded-[20px] px-2.5 py-[5px] text-[11px] font-semibold leading-[1.2] transition-colors whitespace-nowrap cursor-pointer"
-            >
-              {t('Fees')}
-            </button>
+            {visibleSuggestions.map((chip) => (
+              <button
+                key={chip.prompt}
+                type="button"
+                onClick={() => handleSend(chip.prompt)}
+                className={`shrink-0 inline-flex items-center px-3 py-1.5 rounded-xl border text-[11.5px] font-medium shadow-2xs active:scale-95 transition-all duration-150 whitespace-nowrap cursor-pointer ${
+                  trimmedQuery && matchedSuggestions.length > 0
+                    ? 'bg-[#eff6ff] dark:bg-[#1e2d4d] border-[#93c5fd] dark:border-[#3b82f6] text-[#1d4ed8] dark:text-sky-200 hover:bg-[#1a56db] hover:text-white'
+                    : 'bg-white dark:bg-[#1c2438] border-[#dce4f0] dark:border-[#2d374e] text-[#1e3a8a] dark:text-[#c9d3ea] hover:bg-[#1a56db] hover:text-white hover:border-[#1a56db]'
+                }`}
+              >
+                {chip.label}
+              </button>
+            ))}
           </div>
 
           {/* Input Row */}
@@ -498,17 +573,18 @@ export default function AIChatbotModal({
             <button
               type="submit"
               aria-label="Send"
-              className="w-9 h-9 shrink-0 rounded-full bg-[#1a56db] hover:bg-[#1545b5] border border-[#1545b5] flex items-center justify-center transition-colors cursor-pointer"
+              disabled={!chatInput.trim()}
+              className="group w-9 h-9 shrink-0 rounded-full bg-gradient-to-b from-[#2563eb] to-[#1d4ed8] hover:from-[#3b82f6] hover:to-[#2563eb] disabled:opacity-40 disabled:cursor-not-allowed shadow-md shadow-[#1d4ed8]/25 hover:shadow-lg hover:shadow-[#1d4ed8]/35 active:scale-95 flex items-center justify-center transition-all duration-150 cursor-pointer"
             >
               <svg
                 viewBox="0 0 24 24"
                 aria-hidden="true"
-                className="w-[17px] h-[17px] stroke-white fill-none stroke-[2.4]"
+                className="w-4 h-4 stroke-white fill-none stroke-[2.5] group-hover:translate-x-0.5 transition-transform duration-150"
                 strokeLinejoin="round"
                 strokeLinecap="round"
               >
-                <line x1="22" y1="2" x2="11" y2="13" />
-                <polygon points="22 2 15 22 11 13 2 9 22 2" />
+                <path d="M5 12h14" />
+                <path d="m12 5 7 7-7 7" />
               </svg>
             </button>
           </form>

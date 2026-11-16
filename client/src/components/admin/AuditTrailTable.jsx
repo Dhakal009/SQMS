@@ -36,9 +36,9 @@ export default function AuditTrailTable({ department, auditLogs }) {
         <span className="badge badge-sm bg-base-200 text-base-content/70 border border-base-300 py-2.5 px-3">DAO-KTM-2083</span>
       </div>
 
-      <div className="overflow-x-auto">
+      <div className="max-h-96 overflow-y-auto overflow-x-auto">
         <table className="table table-zebra text-xs sm:text-sm [&_:is(th,td):first-child]:pl-5 [&_:is(th,td):last-child]:pr-5">
-          <thead>
+          <thead className="sticky top-0 z-10 bg-base-200">
             <tr className="bg-base-200 text-base-content/70">
               <th>{L('Time', 'समय')}</th>
               <th>{L('Operation Detail', 'कार्य विवरण')}</th>
@@ -53,7 +53,11 @@ export default function AuditTrailTable({ department, auditLogs }) {
                   {formatTime(log.timestamp || log.createdAt)}
                 </td>
                 <td>{isNe ? log.detailsNe || log.details : log.details}</td>
-                <td>{log.officerName || (isNid ? 'M. Rijal' : 'K. Bhusal')}</td>
+                <td>
+                  {log.officerName === 'Counter Dispenser'
+                    ? L('Counter Dispenser', 'काउन्टर डिस्पेन्सर')
+                    : log.officerName || (isNid ? 'M. Rijal' : 'K. Bhusal')}
+                </td>
                 <td>
                   <span
                     className={`badge badge-sm font-bold whitespace-nowrap py-2.5 px-2.5 ${

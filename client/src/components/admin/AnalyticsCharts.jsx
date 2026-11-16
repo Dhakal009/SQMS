@@ -38,7 +38,7 @@ export default function AnalyticsCharts({
           <div className="text-xs text-base-content/60">{L('Citizens processed', 'सेवाग्राही')}</div>
         </div>
 
-        <div className="card bg-base-100 border border-base-300 rounded-2xl p-5 shadow-xs">
+        <div className="sqms-card-interactive card bg-base-100 border border-base-300 hover:border-primary/35 hover:shadow-md rounded-2xl p-5 shadow-xs">
           <div className="text-xs font-bold uppercase text-base-content/60">
             {L('AVG QUEUE WAIT TIME', 'औसत पर्खने समय')}
           </div>
@@ -48,7 +48,7 @@ export default function AnalyticsCharts({
           <div className="text-xs text-base-content/60">{L('-2.3m from yesterday', 'हिजो भन्दा कम')}</div>
         </div>
 
-        <div className="card bg-base-100 border border-base-300 rounded-2xl p-5 shadow-xs">
+        <div className="sqms-card-interactive card bg-base-100 border border-base-300 hover:border-primary/35 hover:shadow-md rounded-2xl p-5 shadow-xs">
           <div className="text-xs font-bold uppercase text-base-content/60">
             {L('AVG SERVICE DURATION', 'औसत सेवा समय')}
           </div>
@@ -58,7 +58,7 @@ export default function AnalyticsCharts({
           <div className="text-xs text-base-content/60">{L('Standard: 7.0 mins', 'मानक: ७ मिनेट')}</div>
         </div>
 
-        <div className="card bg-base-100 border border-base-300 rounded-2xl p-5 shadow-xs">
+        <div className="sqms-card-interactive card bg-base-100 border border-base-300 hover:border-primary/35 hover:shadow-md rounded-2xl p-5 shadow-xs">
           <div className="text-xs font-bold uppercase text-base-content/60">
             {L('DAILY CLEARANCE RATE', 'दैनिक कार्य सम्पादन दर')}
           </div>
@@ -86,11 +86,11 @@ export default function AnalyticsCharts({
 
         <div className="p-5">
           <div className="h-44 flex items-end justify-between gap-3 pt-6 px-2 border-b border-base-300">
-            {hourly.map((bar) => (
+            {hourly.map((bar, idx) => (
               <div key={bar.label} className="flex-1 flex flex-col items-center h-full justify-end">
                 <div
-                  style={{ height: bar.height }}
-                  className={`w-full max-w-12 rounded-t-xl flex items-start justify-center pt-1.5 text-[11px] font-bold text-white tabular-nums ${
+                  style={{ height: bar.height, animationDelay: `${idx * 45}ms` }}
+                  className={`animate-bar-grow w-full max-w-12 rounded-t-xl flex items-start justify-center pt-1.5 text-[11px] font-bold text-white tabular-nums transition-transform duration-200 hover:brightness-110 ${
                     bar.peak ? 'bg-secondary' : 'bg-primary'
                   }`}
                 >
