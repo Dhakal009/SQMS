@@ -7,14 +7,21 @@ const A11Y_CLASS_MAP = {
   contrast: 'a11y-contrast',
   colorfilter: 'a11y-grayscale',
   saturate: 'a11y-saturate',
+  protanopia: 'a11y-protanopia',
+  deuteranopia: 'a11y-deuteranopia',
+  tritanopia: 'a11y-tritanopia',
   align: 'a11y-justify',
   spacing: 'a11y-spacing',
   lineheight: 'a11y-lineheight',
   dyslexia: 'a11y-dyslexia',
   cursor: 'a11y-cursor',
   noanim: 'a11y-noanim',
-  hideimages: 'a11y-hideimages'
+  hideimages: 'a11y-hideimages',
+  lowbandwidth: 'a11y-lowbandwidth',
+  a11ymode: 'a11y-mode'
 };
+
+const COLOR_FILTERS = ['colorfilter', 'protanopia', 'deuteranopia', 'tritanopia'];
 
 export function A11yProvider({ children }) {
   const { isNe } = useLanguage();
@@ -103,7 +110,16 @@ export function A11yProvider({ children }) {
     if (A11Y_CLASS_MAP[kind]) {
       const cls = A11Y_CLASS_MAP[kind];
       const active = document.documentElement.classList.toggle(cls);
-      setA11ySelected((prev) => ({ ...prev, [kind]: active }));
+      const updates = { [kind]: active };
+      if (active && COLOR_FILTERS.includes(kind)) {
+        COLOR_FILTERS.forEach((other) => {
+          if (other !== kind) {
+            document.documentElement.classList.remove(A11Y_CLASS_MAP[other]);
+            updates[other] = false;
+          }
+        });
+      }
+      setA11ySelected((prev) => ({ ...prev, ...updates }));
     }
   };
 
@@ -111,6 +127,7 @@ export function A11yProvider({ children }) {
     <A11yContext.Provider
       value={{
         theme,
+        setTheme,
         isDark: theme === 'dark',
         toggleTheme,
         a11yOpen,
