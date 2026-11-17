@@ -1,0 +1,106 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1100 340" width="100%" role="img" aria-label="SQMS Real-Time Architecture and Socket.io Flow">
+  <defs>
+    <linearGradient id="bgFlow" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#0f172a"/>
+      <stop offset="100%" stop-color="#1e293b"/>
+    </linearGradient>
+    <marker id="arrowBlue" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#38bdf8"/>
+    </marker>
+    <marker id="arrowRose" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#fb7185"/>
+    </marker>
+    <marker id="arrowGreen" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#34d399"/>
+    </marker>
+  </defs>
+
+  <rect width="1100" height="340" rx="16" fill="url(#bgFlow)" stroke="#334155" stroke-width="1.5"/>
+
+  <!-- Title -->
+  <text x="36" y="38" fill="#f8fafc" font-family="system-ui, sans-serif" font-size="16" font-weight="700">
+    Real-Time Architecture &amp; Bidirectional Socket.io Flow
+  </text>
+  <text x="36" y="58" fill="#94a3b8" font-family="system-ui, sans-serif" font-size="12">
+    Vite dev proxy (/api, /socket.io) · Express REST + WebSocket rooms (citizenship, nid, admin_global) · Embedded or External MongoDB
+  </text>
+
+  <!-- Node 1: Citizen Portal -->
+  <g transform="translate(36, 92)">
+    <rect width="230" height="196" rx="14" fill="#111827" stroke="#38bdf8" stroke-width="1.8"/>
+    <rect width="230" height="36" rx="14" fill="#0c4a6e"/>
+    <rect y="20" width="230" height="16" fill="#0c4a6e"/>
+    <text x="115" y="23" text-anchor="middle" fill="#e0f2fe" font-family="system-ui, sans-serif" font-size="13" font-weight="700">Citizen Portal (/)</text>
+    <text x="18" y="64" fill="#cbd5e1" font-family="system-ui, sans-serif" font-size="12">• Live Queue &amp; Crowd Gauge</text>
+    <text x="18" y="88" fill="#cbd5e1" font-family="system-ui, sans-serif" font-size="12">• Bilingual Citizen Charter</text>
+    <text x="18" y="112" fill="#cbd5e1" font-family="system-ui, sans-serif" font-size="12">• Notices, Q&amp;A &amp; AI Chatbot</text>
+    <text x="18" y="136" fill="#cbd5e1" font-family="system-ui, sans-serif" font-size="12">• Web Audio Chime + A11y</text>
+    <rect x="18" y="154" width="194" height="26" rx="6" fill="#1e293b"/>
+    <text x="115" y="171" text-anchor="middle" fill="#38bdf8" font-family="ui-monospace, monospace" font-size="11">http://localhost:5173/</text>
+  </g>
+
+  <!-- Node 2: Express + Socket.io Server -->
+  <g transform="translate(425, 84)">
+    <rect width="250" height="212" rx="14" fill="#111827" stroke="#fb7185" stroke-width="1.8"/>
+    <rect width="250" height="36" rx="14" fill="#881337"/>
+    <rect y="20" width="250" height="16" fill="#881337"/>
+    <text x="125" y="23" text-anchor="middle" fill="#ffe4e6" font-family="system-ui, sans-serif" font-size="13" font-weight="700">Express + Socket.io (:5000)</text>
+    <text x="18" y="64" fill="#cbd5e1" font-family="system-ui, sans-serif" font-size="12">• 7 REST Route Modules (/api/*)</text>
+    <text x="18" y="88" fill="#cbd5e1" font-family="system-ui, sans-serif" font-size="12">• JWT Auth + Canvas CAPTCHA</text>
+    <text x="18" y="112" fill="#cbd5e1" font-family="system-ui, sans-serif" font-size="12">• Socket.io Event Broadcaster</text>
+    <text x="18" y="136" fill="#cbd5e1" font-family="system-ui, sans-serif" font-size="12">• Auto-Seeder &amp; Audit Logger</text>
+    <text x="18" y="160" fill="#cbd5e1" font-family="system-ui, sans-serif" font-size="12">• Serves client/dist in Prod</text>
+    <rect x="18" y="172" width="214" height="26" rx="6" fill="#1e293b"/>
+    <text x="125" y="189" text-anchor="middle" fill="#fda4af" font-family="ui-monospace, monospace" font-size="11">http://127.0.0.1:5000</text>
+  </g>
+
+  <!-- Node 3: Officer Workstation -->
+  <g transform="translate(834, 84)">
+    <rect width="230" height="114" rx="14" fill="#111827" stroke="#a78bfa" stroke-width="1.8"/>
+    <rect width="230" height="34" rx="14" fill="#4c1d95"/>
+    <rect y="18" width="230" height="16" fill="#4c1d95"/>
+    <text x="115" y="22" text-anchor="middle" fill="#ede9fe" font-family="system-ui, sans-serif" font-size="13" font-weight="700">Officer Console (/admin)</text>
+    <text x="16" y="56" fill="#cbd5e1" font-family="system-ui, sans-serif" font-size="11.5">• Call Next / Recall / Override</text>
+    <text x="16" y="76" fill="#cbd5e1" font-family="system-ui, sans-serif" font-size="11.5">• Charter, Notices &amp; Inbox</text>
+    <text x="16" y="96" fill="#cbd5e1" font-family="system-ui, sans-serif" font-size="11.5">• Analytics &amp; Audit Trail</text>
+  </g>
+
+  <!-- Node 4: MongoDB -->
+  <g transform="translate(834, 214)">
+    <rect width="230" height="94" rx="14" fill="#111827" stroke="#34d399" stroke-width="1.8"/>
+    <rect width="230" height="32" rx="14" fill="#064e3b"/>
+    <rect y="16" width="230" height="16" fill="#064e3b"/>
+    <text x="115" y="21" text-anchor="middle" fill="#d1fae5" font-family="system-ui, sans-serif" font-size="13" font-weight="700">MongoDB (sqms_dao)</text>
+    <text x="16" y="53" fill="#cbd5e1" font-family="system-ui, sans-serif" font-size="11.5">• External MONGODB_URI or</text>
+    <text x="16" y="72" fill="#6ee7b7" font-family="ui-monospace, monospace" font-size="11">  embedded :27027 (.data/db)</text>
+  </g>
+
+  <!-- Animated Connections: Citizen <-> Server -->
+  <path id="pathCitizenToServer" d="M 266 155 L 425 155" stroke="#38bdf8" stroke-width="2" stroke-dasharray="6 5" marker-end="url(#arrowBlue)"/>
+  <text x="345" y="144" text-anchor="middle" fill="#7dd3fc" font-family="ui-monospace, monospace" font-size="10.5">REST / Issue</text>
+
+  <path id="pathServerToCitizen" d="M 425 225 L 266 225" stroke="#fb7185" stroke-width="2" marker-end="url(#arrowRose)"/>
+  <text x="345" y="214" text-anchor="middle" fill="#fda4af" font-family="ui-monospace, monospace" font-size="10.5">queue:token_called</text>
+
+  <!-- Animated Packet Dots -->
+  <circle r="5" fill="#38bdf8">
+    <animateMotion dur="2s" repeatCount="indefinite" path="M 266 155 L 425 155"/>
+  </circle>
+  <circle r="5" fill="#fb7185">
+    <animateMotion dur="1.7s" repeatCount="indefinite" path="M 425 225 L 266 225"/>
+  </circle>
+
+  <!-- Animated Connections: Server <-> Officer -->
+  <path d="M 834 136 L 675 136" stroke="#a78bfa" stroke-width="2" marker-end="url(#arrowRose)"/>
+  <text x="754" y="125" text-anchor="middle" fill="#ddd6fe" font-family="ui-monospace, monospace" font-size="10.5">JWT + Call Next</text>
+  <circle r="4.5" fill="#c4b5fd">
+    <animateMotion dur="1.8s" repeatCount="indefinite" path="M 834 136 L 675 136"/>
+  </circle>
+
+  <!-- Animated Connections: Server <-> MongoDB -->
+  <path d="M 675 260 L 834 260" stroke="#34d399" stroke-width="2" stroke-dasharray="5 4" marker-end="url(#arrowGreen)"/>
+  <text x="754" y="249" text-anchor="middle" fill="#6ee7b7" font-family="ui-monospace, monospace" font-size="10.5">Mongoose 8 ODM</text>
+  <circle r="4.5" fill="#34d399">
+    <animateMotion dur="2.1s" repeatCount="indefinite" path="M 675 260 L 834 260"/>
+  </circle>
+</svg>

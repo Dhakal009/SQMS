@@ -7,14 +7,16 @@ export default function SelectDropdown({
   value,
   onChange,
   options = [],
+  placeholder = '',
   disabled = false,
   size = 'md'
 }) {
   const [open, setOpen] = useState(false);
   const containerRef = useRef(null);
 
+  const matchedOption = options.find((opt) => opt.value === value);
   const selectedOption =
-    options.find((opt) => opt.value === value) || options[0] || { label: '', value: '' };
+    matchedOption || (placeholder ? { label: placeholder, value: '', isPlaceholder: true } : options[0] || { label: '', value: '' });
 
   useEffect(() => {
     const handleClickOutside = (e) => {
@@ -51,7 +53,9 @@ export default function SelectDropdown({
           disabled ? 'opacity-50 cursor-not-allowed' : 'cursor-pointer hover:border-base-content/30'
         }`}
       >
-        <span className="truncate">{selectedOption.label}</span>
+        <span className={`truncate ${selectedOption.isPlaceholder ? 'text-base-content/45 font-normal' : ''}`}>
+          {selectedOption.label}
+        </span>
         <ChevronDown
           className={`size-4 text-base-content/50 shrink-0 transition-transform duration-200 ${
             open ? 'rotate-180 text-primary' : ''

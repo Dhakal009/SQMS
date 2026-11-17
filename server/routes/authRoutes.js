@@ -11,6 +11,9 @@ const router = express.Router();
 const captchaStore = new Map();
 const CAPTCHA_CHARS = '23456789ABCDEFGHJKLMNPQRSTUVWXYZ';
 
+// Store active password reset codes in memory (username -> { code, expiresAt })
+const resetStore = new Map();
+
 // GET /api/auth/captcha - Generate a new 5-character Captcha code
 router.get('/captcha', (req, res) => {
   let code = '';
@@ -66,6 +69,88 @@ router.post('/login', async (req, res) => {
         room: department === 'nid' ? '104' : user.room
       }
     });
+  } catch (err) {
+    res.status(500).json({ error: err.message });
+  }
+});
+
+// POST /api/auth/forgot-password - Request a one-time password reset code
+router.post('/forgot-password', async (req, res) => {
+  try {
+    const { username = '', department = 'citizenship' } = req.body;
+    const normalized = String(username).toLowerCase().trim();
+    if (!normalized) {
+      return res.status(400).json({ error: 'Officer username is required.' });
+    }
+
+    const user = await User.findOne({ username: normalized });
+    if (!user) {
+      return res.status(404).json({ error: 'Officer account not found.' });
+    }
+
+    const code = String(crypto.randomInt(100000, 999999));
+    resetStore.set(normalized, {
+      code,
+      expiresAt: Date.now() + 10 * 60 * 1000
+    });
+
+    await AuditLog.create({
+      departmentCode: department === 'nid' ? 'nid' : 'citizenship',
+      counterNumber: department === 'nid' ? 4 : user.desk || 1,
+      performedBy: user._id,
+      officerName: user.name?.en || user.username,
+      action: 'MANUAL_OVERRIDE',
+      details: `[${department === 'nid' ? 'National ID' : 'Citizenship'}] Password reset code requested`,
+      detailsNe: `[${department === 'nid' ? 'राष्ट्रिय परिचयपत्र' : 'नागरिकता'}] पासवर्ड रिसेट कोड अनुरोध`
+    });
+
+    res.json({
+      ok: true,
+      message: 'A 6-digit recovery code has been generated for your account.',
+      ...(process.env.NODE_ENV !== 'production' ? { resetCode: code } : {})
+    });
+  } catch (err) {
+    res.status(500).json({ error: err.message });
+  }
+});
+
+// POST /api/auth/reset-password - Verify reset code and update password
+router.post('/reset-password', async (req, res) => {
+  try {
+    const { username = '', resetCode = '', newPassword = '', department = 'citizenship' } = req.body;
+    const normalized = String(username).toLowerCase().trim();
+    if (!normalized || !resetCode || !newPassword) {
+      return res.status(400).json({ error: 'Username, recovery code, and new password are required.' });
+    }
+    if (String(newPassword).length < 4) {
+      return res.status(400).json({ error: 'New password must be at least 4 characters.' });
+    }
+
+    const entry = resetStore.get(normalized);
+    if (!entry || entry.expiresAt < Date.now() || entry.code !== String(resetCode).trim()) {
+      return res.status(400).json({ error: 'Invalid or expired recovery code.' });
+    }
+
+    const user = await User.findOne({ username: normalized });
+    if (!user) {
+      return res.status(404).json({ error: 'Officer account not found.' });
+    }
+
+    user.passwordHash = await bcrypt.hash(String(newPassword), 10);
+    await user.save();
+    resetStore.delete(normalized);
+
+    await AuditLog.create({
+      departmentCode: department === 'nid' ? 'nid' : 'citizenship',
+      counterNumber: department === 'nid' ? 4 : user.desk || 1,
+      performedBy: user._id,
+      officerName: user.name?.en || user.username,
+      action: 'MANUAL_OVERRIDE',
+      details: `[${department === 'nid' ? 'National ID' : 'Citizenship'}] Officer password was reset`,
+      detailsNe: `[${department === 'nid' ? 'राष्ट्रिय परिचयपत्र' : 'नागरिकता'}] अधिकारीको पासवर्ड रिसेट गरियो`
+    });
+
+    res.json({ ok: true, message: 'Password updated successfully. You can now sign in.' });
   } catch (err) {
     res.status(500).json({ error: err.message });
   }

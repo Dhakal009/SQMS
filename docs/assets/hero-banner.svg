@@ -1,0 +1,143 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 320" width="100%" role="img" aria-label="Smart Queue Management System — DAO Kathmandu">
+  <defs>
+    <linearGradient id="bgGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#0b1120"/>
+      <stop offset="55%" stop-color="#131c31"/>
+      <stop offset="100%" stop-color="#1b1530"/>
+    </linearGradient>
+    <linearGradient id="crimsonGrad" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#dc143c"/>
+      <stop offset="100%" stop-color="#f43f5e"/>
+    </linearGradient>
+    <linearGradient id="blueGrad" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#2563eb"/>
+      <stop offset="100%" stop-color="#38bdf8"/>
+    </linearGradient>
+    <linearGradient id="emeraldGrad" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#10b981"/>
+      <stop offset="100%" stop-color="#34d399"/>
+    </linearGradient>
+    <pattern id="grid" width="40" height="40" patternUnits="userSpaceOnUse">
+      <path d="M 40 0 L 0 0 0 40" fill="none" stroke="#1e293b" stroke-width="1" opacity="0.6"/>
+    </pattern>
+    <filter id="glow" x="-20%" y="-20%" width="140%" height="140%">
+      <feGaussianBlur stdDeviation="4" result="blur"/>
+      <feComposite in="SourceGraphic" in2="blur" operator="over"/>
+    </filter>
+  </defs>
+
+  <!-- Background -->
+  <rect width="1200" height="320" rx="18" fill="url(#bgGrad)"/>
+  <rect width="1200" height="320" rx="18" fill="url(#grid)"/>
+
+  <!-- Ambient Glow Orbs -->
+  <circle cx="160" cy="70" r="140" fill="#dc143c" opacity="0.09">
+    <animate attributeName="r" values="130;155;130" dur="7s" repeatCount="indefinite"/>
+  </circle>
+  <circle cx="1030" cy="250" r="160" fill="#38bdf8" opacity="0.08">
+    <animate attributeName="r" values="150;175;150" dur="8s" repeatCount="indefinite"/>
+  </circle>
+
+  <!-- Top Accent Bar (Nepal Crimson & Blue) -->
+  <rect x="0" y="0" width="1200" height="5" rx="2" fill="url(#crimsonGrad)"/>
+
+  <!-- Left Content: Badge & Title -->
+  <g transform="translate(56, 52)">
+    <!-- Live Status Pill -->
+    <rect x="0" y="0" width="236" height="30" rx="15" fill="#0f172a" stroke="#334155" stroke-width="1.2"/>
+    <circle cx="18" cy="15" r="5" fill="#10b981">
+      <animate attributeName="opacity" values="1;0.3;1" dur="1.6s" repeatCount="indefinite"/>
+    </circle>
+    <circle cx="18" cy="15" r="5" fill="none" stroke="#10b981" stroke-width="1.5">
+      <animate attributeName="r" values="5;12" dur="1.6s" repeatCount="indefinite"/>
+      <animate attributeName="opacity" values="0.8;0" dur="1.6s" repeatCount="indefinite"/>
+    </circle>
+    <text x="32" y="19" fill="#cbd5e1" font-family="system-ui, -apple-system, Segoe UI, Roboto, sans-serif" font-size="12" font-weight="600" letter-spacing="0.6">LIVE REAL-TIME TELEMETRY</text>
+
+    <!-- Main Heading -->
+    <text x="0" y="76" fill="#f8fafc" font-family="system-ui, -apple-system, Segoe UI, Roboto, sans-serif" font-size="36" font-weight="800" letter-spacing="-0.5">
+      Smart Queue Management
+    </text>
+    <text x="0" y="116" fill="url(#blueGrad)" font-family="system-ui, -apple-system, Segoe UI, Roboto, sans-serif" font-size="32" font-weight="800" letter-spacing="-0.5">
+      DAO Kathmandu · MERN Stack
+    </text>
+
+    <!-- Subtitle -->
+    <text x="0" y="152" fill="#94a3b8" font-family="system-ui, -apple-system, Segoe UI, Roboto, sans-serif" font-size="15">
+      Bilingual (ENG / नेपाली) Citizen Portal &amp; Officer Workstation powered by Socket.io
+    </text>
+
+    <!-- Feature Chips -->
+    <g transform="translate(0, 178)">
+      <rect x="0" y="0" width="118" height="28" rx="8" fill="#1e293b" stroke="#334155"/>
+      <text x="59" y="18" text-anchor="middle" fill="#e2e8f0" font-family="system-ui, sans-serif" font-size="12" font-weight="600">React 18 + Vite</text>
+
+      <rect x="128" y="0" width="128" height="28" rx="8" fill="#1e293b" stroke="#334155"/>
+      <text x="192" y="18" text-anchor="middle" fill="#e2e8f0" font-family="system-ui, sans-serif" font-size="12" font-weight="600">Socket.io 4 Live</text>
+
+      <rect x="266" y="0" width="122" height="28" rx="8" fill="#1e293b" stroke="#334155"/>
+      <text x="327" y="18" text-anchor="middle" fill="#e2e8f0" font-family="system-ui, sans-serif" font-size="12" font-weight="600">WCAG 2.1 AA</text>
+
+      <rect x="398" y="0" width="142" height="28" rx="8" fill="#1e293b" stroke="#334155"/>
+      <text x="469" y="18" text-anchor="middle" fill="#e2e8f0" font-family="system-ui, sans-serif" font-size="12" font-weight="600">Zero-Config Mongo</text>
+    </g>
+  </g>
+
+  <!-- Right Content: Animated Live Queue Display Card -->
+  <g transform="translate(730, 38)">
+    <!-- Card Shadow & Body -->
+    <rect x="0" y="0" width="415" height="244" rx="16" fill="#0f172a" stroke="#334155" stroke-width="1.5"/>
+    <rect x="0" y="0" width="415" height="42" rx="16" fill="#1e293b"/>
+    <rect x="0" y="24" width="415" height="18" fill="#1e293b"/>
+
+    <!-- Window Dots -->
+    <circle cx="22" cy="21" r="5" fill="#ef4444"/>
+    <circle cx="40" cy="21" r="5" fill="#f59e0b"/>
+    <circle cx="58" cy="21" r="5" fill="#10b981"/>
+    <text x="80" y="25" fill="#94a3b8" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="12">ws://localhost:5000 · live</text>
+
+    <!-- Token Box 1: Citizenship -->
+    <g transform="translate(20, 58)">
+      <rect x="0" y="0" width="180" height="114" rx="12" fill="#111827" stroke="#dc143c" stroke-width="1.5">
+        <animate attributeName="stroke-opacity" values="0.5;1;0.5" dur="2.4s" repeatCount="indefinite"/>
+      </rect>
+      <text x="14" y="24" fill="#fda4af" font-family="system-ui, sans-serif" font-size="11" font-weight="700" letter-spacing="0.5">CITIZENSHIP · DESK 1</text>
+      <text x="14" y="66" fill="#ffffff" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="34" font-weight="800">C-042</text>
+      <text x="14" y="92" fill="#94a3b8" font-family="system-ui, sans-serif" font-size="13">टोकन: च-०४२ · Room 102</text>
+    </g>
+
+    <!-- Token Box 2: National ID -->
+    <g transform="translate(215, 58)">
+      <rect x="0" y="0" width="180" height="114" rx="12" fill="#111827" stroke="#38bdf8" stroke-width="1.5">
+        <animate attributeName="stroke-opacity" values="1;0.45;1" dur="2.4s" repeatCount="indefinite"/>
+      </rect>
+      <text x="14" y="24" fill="#7dd3fc" font-family="system-ui, sans-serif" font-size="11" font-weight="700" letter-spacing="0.5">NATIONAL ID · DESK 4</text>
+      <text x="14" y="66" fill="#ffffff" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="34" font-weight="800">N-018</text>
+      <text x="14" y="92" fill="#94a3b8" font-family="system-ui, sans-serif" font-size="13">टोकन: न-०१८ · Room 104</text>
+    </g>
+
+    <!-- Bottom Telemetry Bar with Animated Progress -->
+    <g transform="translate(20, 188)">
+      <rect x="0" y="0" width="375" height="38" rx="10" fill="#1e293b"/>
+      <!-- Animated Soundwave Icon -->
+      <rect x="16" y="13" width="4" height="12" rx="2" fill="#34d399">
+        <animate attributeName="height" values="6;16;6" dur="0.9s" repeatCount="indefinite"/>
+        <animate attributeName="y" values="16;11;16" dur="0.9s" repeatCount="indefinite"/>
+      </rect>
+      <rect x="23" y="9" width="4" height="20" rx="2" fill="#34d399">
+        <animate attributeName="height" values="18;8;18" dur="0.9s" repeatCount="indefinite"/>
+        <animate attributeName="y" values="10;15;10" dur="0.9s" repeatCount="indefinite"/>
+      </rect>
+      <rect x="30" y="13" width="4" height="12" rx="2" fill="#34d399">
+        <animate attributeName="height" values="8;16;8" dur="0.9s" repeatCount="indefinite"/>
+        <animate attributeName="y" values="15;11;15" dur="0.9s" repeatCount="indefinite"/>
+      </rect>
+
+      <text x="46" y="23" fill="#e2e8f0" font-family="system-ui, sans-serif" font-size="12" font-weight="600">Chime 587Hz → 880Hz</text>
+
+      <!-- Crowd Badge -->
+      <rect x="238" y="8" width="124" height="22" rx="11" fill="#064e3b" stroke="#10b981" stroke-width="1"/>
+      <text x="300" y="23" text-anchor="middle" fill="#6ee7b7" font-family="system-ui, sans-serif" font-size="11" font-weight="700">CROWD: MODERATE</text>
+    </g>
+  </g>
+</svg>
