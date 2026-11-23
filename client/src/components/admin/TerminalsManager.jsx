@@ -18,13 +18,29 @@ export default function TerminalsManager({
     activeDeptData?.estimatedWaitMinutesPerPerson || 4
   );
   const [deskStatus, setDeskStatus] = useState('OPEN');
-  const [deskNotice, setDeskNotice] = useState(activeDeptData?.activeNotice?.en || '');
+  const [deskNoticeEn, setDeskNoticeEn] = useState(activeDeptData?.activeNotice?.en || '');
+  const [deskNoticeNe, setDeskNoticeNe] = useState(activeDeptData?.activeNotice?.ne || '');
   const [togglingCounter, setTogglingCounter] = useState(null);
+  const [togglingPriority, setTogglingPriority] = useState(null);
 
   useEffect(() => {
     setAvgDuration(activeDeptData?.estimatedWaitMinutesPerPerson || 4);
-    setDeskNotice(activeDeptData?.activeNotice?.en ?? '');
-  }, [department, activeDeptData?.estimatedWaitMinutesPerPerson, activeDeptData?.activeNotice?.en]);
+    setDeskNoticeEn(activeDeptData?.activeNotice?.en ?? '');
+    setDeskNoticeNe(activeDeptData?.activeNotice?.ne ?? '');
+    const primary = (activeDeptData?.counters || []).find(
+      (c) => c.counterNumber === primaryCounter
+    );
+    if (primary?.status) {
+      setDeskStatus(primary.status);
+    }
+  }, [
+    department,
+    primaryCounter,
+    activeDeptData?.estimatedWaitMinutesPerPerson,
+    activeDeptData?.activeNotice?.en,
+    activeDeptData?.activeNotice?.ne,
+    activeDeptData?.counters
+  ]);
 
   const cycleCounterStatus = async (counterNum, currentStatus) => {
     if (togglingCounter !== null) return;
@@ -55,6 +71,29 @@ export default function TerminalsManager({
     }
   };
 
+  const toggleSeniorPriority = async (counterNum, currentPriority) => {
+    if (togglingPriority !== null) return;
+    const nextPriority = !currentPriority;
+    setTogglingPriority(counterNum);
+    try {
+      const updated = await api.patch(`/departments/${department}/counters/${counterNum}`, {
+        isSeniorPriority: nextPriority
+      });
+      onQueueUpdated(updated);
+      showToast(
+        L(
+          `Counter ${counterNum} Senior/Priority mode ${nextPriority ? 'enabled' : 'disabled'}`,
+          `काउन्टर ${counterNum} ज्येष्ठ नागरिक प्राथमिकता ${nextPriority ? 'सक्रिय' : 'बन्द'} गरियो`
+        ),
+        'info'
+      );
+    } catch (err) {
+      showToast(err.message, 'error');
+    } finally {
+      setTogglingPriority(null);
+    }
+  };
+
   const handleApplySettings = async (e) => {
     e.preventDefault();
     try {
@@ -63,13 +102,13 @@ export default function TerminalsManager({
         deskStatus,
         counterNumber: primaryCounter,
         activeNotice: {
-          en: deskNotice.trim(),
-          ne: deskNotice.trim()
+          en: deskNoticeEn.trim(),
+          ne: deskNoticeNe.trim()
         }
       });
       onQueueUpdated(updated);
       showToast(
-        deskNotice.trim()
+        deskNoticeEn.trim() || deskNoticeNe.trim()
           ? L('Counter settings applied & broadcast.', 'काउन्टर सेटिङ लागू गरियो।')
           : L('Notice cleared & desk settings applied.', 'सूचना हटाइयो र सेटिङ लागू गरियो।')
       );
@@ -106,6 +145,7 @@ export default function TerminalsManager({
                 <th className="font-semibold">{L('Service Function', 'सेवा प्रकार')}</th>
                 <th className="font-semibold">{L('Assigned Operator', 'काउन्टर अधिकृत')}</th>
                 <th className="font-semibold">{L('Serving Token', 'सेवारत टोकन')}</th>
+                <th className="font-semibold">{L('Priority Desk', 'प्राथमिकता डेस्क')}</th>
                 <th className="font-semibold">{L('Status', 'स्थिति')}</th>
               </tr>
             </thead>
@@ -119,6 +159,21 @@ export default function TerminalsManager({
                     <td className="text-base-content/80">{isNe ? c.functionNe || c.counterName : c.counterName}</td>
                     <td className="text-base-content/75">{c.officerName || 'Section Officer'}</td>
                     <td className="font-semibold tabular-nums">{tok(c.currentToken || activeDeptData?.serving)}</td>
+                    <td>
+                      <label className="inline-flex items-center gap-2 cursor-pointer">
+                        <input
+                          type="checkbox"
+                          className="toggle toggle-xs toggle-primary"
+                          checked={Boolean(c.isSeniorPriority)}
+                          disabled={togglingPriority === c.counterNumber}
+                          onChange={() => toggleSeniorPriority(c.counterNumber, c.isSeniorPriority)}
+                          aria-label={`Toggle priority desk for Counter ${c.counterNumber}`}
+                        />
+                        <span className="text-[11px] font-medium text-base-content/70">
+                          {c.isSeniorPriority ? L('Priority', 'प्राथमिकता') : L('Standard', 'सामान्य')}
+                        </span>
+                      </label>
+                    </td>
                     <td>
                       <button
                         type="button"
@@ -196,17 +251,32 @@ export default function TerminalsManager({
             </div>
           </div>
 
-          <div>
-            <label className="block text-xs font-semibold text-base-content/75 mb-1.5">
-              {L('Department Ticker Notice (Visible on Citizen Portal)', 'विभागीय सूचना (नागरिक पोर्टलमा देखिने)')}
-            </label>
-            <textarea
-              rows={2}
-              value={deskNotice}
-              onChange={(e) => setDeskNotice(e.target.value)}
-              placeholder="e.g. Please bring original birth certificates for descent citizenship applications."
-              className="textarea textarea-bordered w-full bg-base-100 border-base-300 rounded-xl text-sm focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/15 transition-all"
-            />
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+            <div>
+              <label className="block text-xs font-semibold text-base-content/75 mb-1.5">
+                {L('Department Ticker Notice — English', 'विभागीय सूचना — अङ्ग्रेजी')}
+              </label>
+              <textarea
+                rows={2}
+                value={deskNoticeEn}
+                onChange={(e) => setDeskNoticeEn(e.target.value)}
+                placeholder="e.g. Please bring original birth certificates for descent citizenship applications."
+                className="textarea textarea-bordered w-full bg-base-100 border-base-300 rounded-xl text-sm focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/15 transition-all"
+              />
+            </div>
+
+            <div>
+              <label className="block text-xs font-semibold text-base-content/75 mb-1.5">
+                {L('Department Ticker Notice — Nepali', 'विभागीय सूचना — नेपाली')}
+              </label>
+              <textarea
+                rows={2}
+                value={deskNoticeNe}
+                onChange={(e) => setDeskNoticeNe(e.target.value)}
+                placeholder="उदा: वंशज नागरिकताको लागि जन्मदर्ताको मूल प्रमाणपत्र ल्याउनुहोस्।"
+                className="textarea textarea-bordered w-full bg-base-100 border-base-300 rounded-xl text-sm focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/15 transition-all"
+              />
+            </div>
           </div>
 
           <div className="flex justify-end pt-0.5">

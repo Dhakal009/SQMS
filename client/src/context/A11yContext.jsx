@@ -3,20 +3,16 @@ import { useLanguage } from './LanguageContext.jsx';
 
 const A11yContext = createContext(null);
 
+const LOW_BW_KEY = 'sqms_low_bandwidth';
+
 const A11Y_CLASS_MAP = {
   contrast: 'a11y-contrast',
   colorfilter: 'a11y-grayscale',
-  saturate: 'a11y-saturate',
   protanopia: 'a11y-protanopia',
   deuteranopia: 'a11y-deuteranopia',
   tritanopia: 'a11y-tritanopia',
-  align: 'a11y-justify',
-  spacing: 'a11y-spacing',
-  lineheight: 'a11y-lineheight',
   dyslexia: 'a11y-dyslexia',
-  cursor: 'a11y-cursor',
   noanim: 'a11y-noanim',
-  hideimages: 'a11y-hideimages',
   lowbandwidth: 'a11y-lowbandwidth',
   a11ymode: 'a11y-mode'
 };
@@ -31,43 +27,43 @@ export function A11yProvider({ children }) {
 
   // Accessibility Drawer & Tool States
   const [a11yOpen, setA11yOpen] = useState(false);
-  const [a11ySelected, setA11ySelected] = useState({});
-  const [textSizeStep, setTextSizeStep] = useState(0);
+  const [a11ySelected, setA11ySelected] = useState(() => {
+    try {
+      return localStorage.getItem(LOW_BW_KEY) === '1' ? { lowbandwidth: true } : {};
+    } catch {
+      return {};
+    }
+  });
 
   useEffect(() => {
     document.documentElement.setAttribute('data-theme', theme);
     localStorage.setItem('sqms_theme', theme);
   }, [theme]);
 
+  useEffect(() => {
+    const isLowBw = Boolean(a11ySelected.lowbandwidth);
+    document.documentElement.classList.toggle('a11y-lowbandwidth', isLowBw);
+    try {
+      localStorage.setItem(LOW_BW_KEY, isLowBw ? '1' : '0');
+    } catch {
+      /* storage unavailable */
+    }
+  }, [a11ySelected.lowbandwidth]);
+
   const toggleTheme = () => setTheme((prev) => (prev === 'dark' ? 'light' : 'dark'));
 
   const resetA11y = () => {
     Object.values(A11Y_CLASS_MAP).forEach((cls) => document.documentElement.classList.remove(cls));
-    document.body.style.zoom = '';
-    document.body.style.fontFamily = '';
-    setTextSizeStep(0);
+    try {
+      localStorage.setItem(LOW_BW_KEY, '0');
+    } catch {
+      /* storage unavailable */
+    }
     setA11ySelected({});
     if (window.speechSynthesis) window.speechSynthesis.cancel();
   };
 
   const toggleA11yTool = (kind, onVoiceTranscript) => {
-    const zoomLevels = ['1', '1.1', '1.2'];
-
-    if (kind === 'textsize') {
-      const nextStep = (textSizeStep + 1) % 3;
-      setTextSizeStep(nextStep);
-      document.body.style.zoom = zoomLevels[nextStep];
-      setA11ySelected((prev) => ({ ...prev, textsize: nextStep !== 0 }));
-      return;
-    }
-
-    if (kind === 'font') {
-      const next = !a11ySelected.font;
-      document.body.style.fontFamily = next ? "'Georgia', 'Noto Sans', serif" : '';
-      setA11ySelected((prev) => ({ ...prev, font: next }));
-      return;
-    }
-
     if (kind === 'reader') {
       if (!('speechSynthesis' in window)) return;
       if (window.speechSynthesis.speaking) {
@@ -81,6 +77,7 @@ export function A11yProvider({ children }) {
       const utterance = new SpeechSynthesisUtterance(text);
       utterance.lang = isNe ? 'ne-NP' : 'en-US';
       utterance.onend = () => setA11ySelected((prev) => ({ ...prev, reader: false }));
+      utterance.onerror = () => setA11ySelected((prev) => ({ ...prev, reader: false }));
       window.speechSynthesis.speak(utterance);
       setA11ySelected((prev) => ({ ...prev, reader: true }));
       return;
@@ -133,6 +130,7 @@ export function A11yProvider({ children }) {
         a11yOpen,
         setA11yOpen,
         a11ySelected,
+        lowBandwidth: Boolean(a11ySelected.lowbandwidth),
         resetA11y,
         toggleA11yTool
       }}

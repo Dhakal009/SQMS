@@ -21,6 +21,7 @@ import {
   X
 } from 'lucide-react';
 import { api } from './services/api.js';
+import { OFFICE_INFO } from './assets/officeInfo.js';
 import { useLanguage } from './context/LanguageContext.jsx';
 import { useAuth } from './context/AuthContext.jsx';
 import { useSocketContext } from './context/SocketContext.jsx';
@@ -28,6 +29,7 @@ import { useSocketContext } from './context/SocketContext.jsx';
 // Common Components
 import Header from './components/common/Header.jsx';
 import A11yDrawer from './components/common/A11yDrawer.jsx';
+import { playCallingChime } from './components/common/AudioChime.jsx';
 
 // Citizen Components
 import ServiceSelector from './components/citizen/ServiceSelector.jsx';
@@ -48,9 +50,9 @@ import AuditTrailTable from './components/admin/AuditTrailTable.jsx';
 import AnalyticsCharts from './components/admin/AnalyticsCharts.jsx';
 
 export default function App() {
-  const { t, L, pick } = useLanguage();
+  const { t, L, pick, timeAgo } = useLanguage();
   const { department, isAuthenticated } = useAuth();
-  const { socket } = useSocketContext();
+  const { socket, connected } = useSocketContext();
 
   // Portal Mode: 'citizen' (/) or 'admin' (/admin)
   const [viewMode, setViewMode] = useState(() =>
@@ -69,9 +71,12 @@ export default function App() {
   const [departments, setDepartments] = useState({});
   const [requirementsList, setRequirementsList] = useState([]);
   const [announcements, setAnnouncements] = useState([]);
-  const [inquiries, setInquiries] = useState([]);
+  const [publicInquiries, setPublicInquiries] = useState([]);
+  const [adminInquiries, setAdminInquiries] = useState([]);
   const [auditLogs, setAuditLogs] = useState([]);
   const [statsData, setStatsData] = useState(null);
+  const [publicLoading, setPublicLoading] = useState(true);
+  const [publicError, setPublicError] = useState('');
 
   // Toast Notification
   const [toast, setToast] = useState(null);
@@ -91,13 +96,14 @@ export default function App() {
     return () => window.removeEventListener('popstate', onPopState);
   }, []);
 
-  // Load Public Data (Departments, Checklists, Announcements, Inquiries)
+  // Load Public Data (Departments, Checklists, Announcements, Sanitized Public Inquiries)
   const loadPublicData = useCallback(async () => {
+    setPublicLoading(true);
     const [deptRes, reqRes, annRes, inqRes] = await Promise.allSettled([
       api.get('/departments'),
       api.get('/requirements'),
       api.get('/announcements'),
-      api.get('/queries')
+      api.get('/queries/public')
     ]);
 
     if (deptRes.status === 'fulfilled' && Array.isArray(deptRes.value)) {
@@ -106,6 +112,9 @@ export default function App() {
         map[d.code] = d;
       });
       setDepartments(map);
+      setPublicError('');
+    } else if (deptRes.status === 'rejected') {
+      setPublicError(deptRes.reason?.message || 'Connection failed');
     }
     if (reqRes.status === 'fulfilled' && Array.isArray(reqRes.value)) {
       setRequirementsList(reqRes.value);
@@ -114,15 +123,17 @@ export default function App() {
       setAnnouncements(annRes.value);
     }
     if (inqRes.status === 'fulfilled' && Array.isArray(inqRes.value)) {
-      setInquiries(inqRes.value);
+      setPublicInquiries(inqRes.value);
     }
+    setPublicLoading(false);
   }, []);
 
-  // Load Officer Admin Data (Audit Logs & Analytics)
+  // Load Officer Admin Data (Audit Logs, Analytics & Full Inquiries Inbox)
   const loadAdminData = useCallback(async (deptCode) => {
-    const [audRes, stRes] = await Promise.allSettled([
+    const [audRes, stRes, inqRes] = await Promise.allSettled([
       api.get(`/audit-logs?department=${deptCode}`),
-      api.get(`/statistics/analytics?department=${deptCode}`)
+      api.get(`/statistics/analytics?department=${deptCode}`),
+      api.get(`/queries?department=${deptCode}`)
     ]);
     if (audRes.status === 'fulfilled' && Array.isArray(audRes.value)) {
       setAuditLogs(audRes.value);
@@ -130,7 +141,20 @@ export default function App() {
     if (stRes.status === 'fulfilled' && stRes.value) {
       setStatsData(stRes.value);
     }
+    if (inqRes.status === 'fulfilled' && Array.isArray(inqRes.value)) {
+      setAdminInquiries(inqRes.value);
+    }
   }, []);
+
+  const refreshStats = useCallback(async () => {
+    if (!isAuthenticated) return;
+    try {
+      const data = await api.get(`/statistics/analytics?department=${department}`);
+      if (data) setStatsData(data);
+    } catch {
+      // Ignore transient refresh errors
+    }
+  }, [isAuthenticated, department]);
 
   useEffect(() => {
     loadPublicData();
@@ -139,6 +163,10 @@ export default function App() {
   useEffect(() => {
     if (isAuthenticated) {
       loadAdminData(department);
+    } else {
+      setAuditLogs([]);
+      setStatsData(null);
+      setAdminInquiries([]);
     }
   }, [isAuthenticated, department, loadAdminData]);
 
@@ -149,10 +177,30 @@ export default function App() {
     const onTelemetry = (updatedDept) => {
       if (!updatedDept?.code) return;
       setDepartments((prev) => ({ ...prev, [updatedDept.code]: updatedDept }));
+      if (isAuthenticated && updatedDept.code === department) {
+        refreshStats();
+      }
     };
 
     const onTokenCalled = (payload) => {
+      if (payload?.department) {
+        setDepartments((prev) => {
+          const existing = prev[payload.department];
+          if (!existing) return prev;
+          return {
+            ...prev,
+            [payload.department]: {
+              ...existing,
+              lastCalledCounter: payload.counterNumber ?? existing.lastCalledCounter,
+              lastCalledRoom: payload.roomNumber ?? existing.lastCalledRoom
+            }
+          };
+        });
+      }
       if (payload?.department === service) {
+        if (viewMode === 'citizen') {
+          playCallingChime();
+        }
         setPulseServing(true);
         setTimeout(() => setPulseServing(false), 1200);
         showToast(
@@ -172,7 +220,10 @@ export default function App() {
     };
 
     const onAnnouncementNew = (ann) => {
-      setAnnouncements((prev) => [ann, ...prev]);
+      setAnnouncements((prev) => {
+        if (prev.some((a) => a._id === ann._id)) return prev;
+        return [ann, ...prev];
+      });
     };
 
     const onAnnouncementDeleted = ({ id }) => {
@@ -180,14 +231,29 @@ export default function App() {
     };
 
     const onInquiryNew = (inq) => {
-      setInquiries((prev) => {
-        if (prev.some((i) => i.ticketId === inq.ticketId)) return prev;
-        return [inq, ...prev];
-      });
+      if (!inq?.ticketId) return;
+      if (inq.channel === 'public_form') {
+        setPublicInquiries((prev) => {
+          if (prev.some((i) => i.ticketId === inq.ticketId)) return prev;
+          return [inq, ...prev];
+        });
+      }
+      if (isAuthenticated) {
+        setAdminInquiries((prev) => {
+          if (prev.some((i) => i.ticketId === inq.ticketId)) return prev;
+          return [inq, ...prev];
+        });
+      }
     };
 
     const onInquiryUpdated = (inq) => {
-      setInquiries((prev) => prev.map((i) => (i.ticketId === inq.ticketId ? inq : i)));
+      if (!inq?.ticketId) return;
+      if (inq.channel === 'public_form') {
+        setPublicInquiries((prev) => prev.map((i) => (i.ticketId === inq.ticketId ? inq : i)));
+      }
+      if (isAuthenticated) {
+        setAdminInquiries((prev) => prev.map((i) => (i.ticketId === inq.ticketId ? inq : i)));
+      }
     };
 
     const onAuditNew = (log) => {
@@ -213,7 +279,7 @@ export default function App() {
       socket.off('inquiry:updated', onInquiryUpdated);
       socket.off('audit:new', onAuditNew);
     };
-  }, [socket, service, L, showToast]);
+  }, [socket, service, viewMode, isAuthenticated, department, refreshStats, L, showToast]);
 
   // Derived Citizen View Data
   const checklistsMap = {};
@@ -226,21 +292,15 @@ export default function App() {
   const activeCitizenDept = departments[service];
   const activeAdminDept = departments[department];
 
-  const activeNoticeMessage = (() => {
-    if (activeCitizenDept?.activeNotice) {
-      const deptNotice = pick(activeCitizenDept.activeNotice);
-      if (deptNotice && deptNotice.trim()) return deptNotice;
-    }
-    const matchingAnn = announcements.find(
-      (a) => a.isActive && (a.targetDepartment === service || a.targetDepartment === 'all')
-    );
-    if (matchingAnn) {
-      return pick(matchingAnn.body) || pick(matchingAnn.title) || '';
-    }
-    return '';
-  })();
+  const activeNoticeMessage = activeCitizenDept?.activeNotice
+    ? pick(activeCitizenDept.activeNotice).trim()
+    : '';
 
-  const pendingInquiriesCount = inquiries.filter(
+  const visibleAnnouncements = announcements.filter(
+    (a) => a.isActive && (a.targetDepartment === service || a.targetDepartment === 'all')
+  );
+
+  const pendingInquiriesCount = adminInquiries.filter(
     (q) => q.departmentCode === department && q.status === 'PENDING'
   ).length;
 
@@ -345,8 +405,16 @@ export default function App() {
                 </div>
               </div>
               <div className="hidden md:inline-flex items-center gap-2 px-3 py-1.5 rounded-full border border-base-300/80 bg-base-200/40 text-xs font-medium text-base-content/70 shrink-0">
-                <span className="size-2 rounded-full bg-emerald-500 animate-pulse" />
-                <span>{L('Live Sync Active', 'प्रत्यक्ष जडान सक्रिय')}</span>
+                <span
+                  className={`size-2 rounded-full ${
+                    connected ? 'bg-emerald-500 animate-pulse' : 'bg-amber-500'
+                  }`}
+                />
+                <span>
+                  {connected
+                    ? L('Live Sync Active', 'प्रत्यक्ष जडान सक्रिय')
+                    : t('Reconnecting…')}
+                </span>
               </div>
             </div>
           </section>
@@ -370,7 +438,66 @@ export default function App() {
               activeChecklist={activeChecklist}
               pulseServing={pulseServing}
               noticeMessage={activeNoticeMessage}
+              loading={publicLoading}
+              error={publicError}
             />
+          </div>
+
+          {/* Official Notices & Circulars */}
+          <div className="animate-fade-up stagger-4 card bg-base-100 border border-base-300/80 rounded-2xl shadow-xs overflow-hidden">
+            <div className="bg-base-100 text-base-content border-b border-base-300/80 px-5 py-3.5 flex items-center justify-between gap-3">
+              <div className="flex items-center gap-2.5 font-bold text-xs sm:text-sm">
+                <Megaphone className="size-4 text-primary shrink-0" />
+                <span>{t('Official Notices & Circulars')}</span>
+              </div>
+              <span className="badge badge-sm bg-base-200 text-base-content/70 border border-base-300 py-2 px-2.5 font-semibold tabular-nums">
+                {visibleAnnouncements.length}
+              </span>
+            </div>
+
+            <div className="p-4 sm:p-5 space-y-3">
+              {visibleAnnouncements.length === 0 ? (
+                <div className="text-center py-5 text-xs sm:text-sm text-base-content/55 border border-dashed border-base-300 rounded-xl">
+                  {L(
+                    'No active official circulars for this division at the moment.',
+                    'यस सेवा शाखाका लागि हाल कुनै सक्रिय आधिकारिक परिपत्र छैन।'
+                  )}
+                </div>
+              ) : (
+                visibleAnnouncements.map((ann) => {
+                  const priorityCls =
+                    ann.priority === 'CRITICAL'
+                      ? 'badge-error text-white'
+                      : ann.priority === 'URGENT'
+                      ? 'badge-warning text-amber-950'
+                      : 'badge-info text-white';
+                  return (
+                    <div
+                      key={ann._id}
+                      className="p-4 rounded-xl bg-base-200/40 border border-base-300/80 space-y-1.5 text-xs sm:text-sm"
+                    >
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <div className="flex flex-wrap items-center gap-2">
+                          <span className={`badge badge-xs font-bold py-2 px-2 ${priorityCls}`}>
+                            {ann.priority || 'ROUTINE'}
+                          </span>
+                          {ann.dispatchNo && (
+                            <span className="font-mono text-[11px] text-base-content/60 font-semibold">
+                              {ann.dispatchNo}
+                            </span>
+                          )}
+                          <span className="font-bold text-base-content">{pick(ann.title)}</span>
+                        </div>
+                        <span className="text-[11px] text-base-content/55">
+                          {ann.signatoryName || 'DAO Kathmandu'} · {timeAgo(ann.publishedAt || ann.createdAt)}
+                        </span>
+                      </div>
+                      <p className="text-xs text-base-content/80 leading-relaxed">{pick(ann.body)}</p>
+                    </div>
+                  );
+                })
+              )}
+            </div>
           </div>
 
           {/* Dynamic Document Checklist */}
@@ -387,8 +514,8 @@ export default function App() {
             <PublicInquiryForm
               service={service}
               activeChecklistKey={activeChecklistKey}
-              inquiries={inquiries}
-              setInquiries={setInquiries}
+              inquiries={publicInquiries}
+              setInquiries={setPublicInquiries}
               onSubmittedToast={showToast}
             />
           </div>
@@ -408,8 +535,8 @@ export default function App() {
                   <div className="text-xs font-bold uppercase text-base-content/60">
                     {t('Office Location')}
                   </div>
-                  <div className="font-bold text-base">{t('Babarmahal, Kathmandu')}</div>
-                  <div className="text-xs text-base-content/70">{t('Bagmati Province, Nepal')}</div>
+                  <div className="font-bold text-base">{L(OFFICE_INFO.address.en, OFFICE_INFO.address.ne)}</div>
+                  <div className="text-xs text-base-content/70">{L(OFFICE_INFO.address.provinceEn, OFFICE_INFO.address.provinceNe)}</div>
                 </div>
               </div>
 
@@ -421,8 +548,8 @@ export default function App() {
                   <div className="text-xs font-bold uppercase text-base-content/60">
                     {t('Office Hours')}
                   </div>
-                  <div className="font-bold text-base tabular-nums">{t('09:00 AM – 5:00 PM')}</div>
-                  <div className="text-xs text-base-content/70">{t('Sunday to Friday (Fri: 3 PM)')}</div>
+                  <div className="font-bold text-base tabular-nums">{L(OFFICE_INFO.hours.mainEn, OFFICE_INFO.hours.mainNe)}</div>
+                  <div className="text-xs text-base-content/70">{L(OFFICE_INFO.hours.subEn, OFFICE_INFO.hours.subNe)}</div>
                 </div>
               </div>
 
@@ -434,7 +561,7 @@ export default function App() {
                   <div className="text-xs font-bold uppercase text-base-content/60">
                     {t('Enquiry Helpline')}
                   </div>
-                  <div className="font-bold text-base tabular-nums">{t('01-5971880 / 4262447')}</div>
+                  <div className="font-bold text-base tabular-nums">{L(OFFICE_INFO.phones.displayEn, OFFICE_INFO.phones.displayNe)}</div>
                   <div className="text-xs text-base-content/70">{t('Direct Record Assistance')}</div>
                 </div>
               </div>
@@ -447,7 +574,7 @@ export default function App() {
                   <div className="text-xs font-bold uppercase text-base-content/60">
                     {t('Service Counters')}
                   </div>
-                  <div className="font-bold text-base">{t('Room 102 & 104')}</div>
+                  <div className="font-bold text-base">{L(OFFICE_INFO.rooms.summaryEn, OFFICE_INFO.rooms.summaryNe)}</div>
                   <div className="text-xs text-base-content/70">{t('Citizenship & NID Desks')}</div>
                 </div>
               </div>
@@ -460,7 +587,6 @@ export default function App() {
             activeDept={activeCitizenDept}
             checklists={checklistsMap}
             activeChecklistKey={activeChecklistKey}
-            setInquiries={setInquiries}
             externalVoiceMessage={voiceMessage}
           />
         </main>
@@ -580,6 +706,8 @@ export default function App() {
                       <CounterConsole
                         department={department}
                         activeDeptData={activeAdminDept}
+                        statsData={statsData}
+                        onStatsRefresh={refreshStats}
                         onQueueUpdated={(q) =>
                           setDepartments((prev) => ({ ...prev, [department]: q }))
                         }
@@ -623,8 +751,8 @@ export default function App() {
 
                   {adminTab === 'queries' && (
                     <InquiriesInbox
-                      inquiries={inquiries.filter((q) => q.departmentCode === department)}
-                      setInquiries={setInquiries}
+                      inquiries={adminInquiries.filter((q) => q.departmentCode === department)}
+                      setInquiries={setAdminInquiries}
                       showToast={showToast}
                     />
                   )}
@@ -651,18 +779,18 @@ export default function App() {
             <h4 className="font-bold text-white text-sm mb-3">
               {L('Office Contact & Address', 'कार्यालय सम्पर्क तथा ठेगाना')}
             </h4>
-            <p className="font-bold text-white">{t('District Administration Office, Kathmandu')}</p>
+            <p className="font-bold text-white">{L(OFFICE_INFO.officeName.en, OFFICE_INFO.officeName.ne)}</p>
             <p className="flex items-center gap-2 text-slate-300">
               <MapPin className="size-3.5 text-sky-300 shrink-0" />
-              <span>{t('Babarmahal, Kathmandu')}</span>
+              <span>{L(OFFICE_INFO.address.en, OFFICE_INFO.address.ne)}</span>
             </p>
             <p className="flex items-center gap-2 text-slate-300 tabular-nums">
               <Phone className="size-3.5 text-sky-300 shrink-0" />
-              <span>+977-1-4262447, 4262448</span>
+              <span>{OFFICE_INFO.phones.footer}</span>
             </p>
             <p className="flex items-center gap-2 text-slate-300">
               <Mail className="size-3.5 text-sky-300 shrink-0" />
-              <span>daokathmandu@moha.gov.np</span>
+              <span>{OFFICE_INFO.email}</span>
             </p>
           </div>
 
@@ -735,7 +863,7 @@ export default function App() {
               <strong className="text-white">{t('Information Officer')}:</strong> Khimraj Bhusal
             </p>
             <p className="text-slate-300">Section Officer · Room 102</p>
-            <p className="text-slate-300 tabular-nums">Phone: +977-1-4262447 Ext. 104</p>
+            <p className="text-slate-300 tabular-nums">Phone: {OFFICE_INFO.phones.rtiExt}</p>
           </div>
         </div>
 

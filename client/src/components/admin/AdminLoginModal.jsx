@@ -11,7 +11,8 @@ import {
   KeyRound,
   CheckCircle2,
   X,
-  ChevronDown
+  ChevronDown,
+  Landmark
 } from 'lucide-react';
 import { api } from '../../services/api.js';
 import { NEPAL_EMBLEM_URL } from '../../assets/emblem.js';
@@ -20,12 +21,10 @@ import { useAuth } from '../../context/AuthContext.jsx';
 import { useA11y } from '../../context/A11yContext.jsx';
 import SelectDropdown from '../common/SelectDropdown.jsx';
 
-const CAPTCHA_CHARS = '23456789ABCDEFGHJKLMNPQRSTUVWXYZ';
-
 export default function AdminLoginModal({ onLoginSuccess }) {
   const { t, L } = useLanguage();
   const { login } = useAuth();
-  const { isDark } = useA11y();
+  const { isDark, lowBandwidth } = useA11y();
 
   const [loginDept, setLoginDept] = useState('');
   const [username, setUsername] = useState('');
@@ -36,6 +35,7 @@ export default function AdminLoginModal({ onLoginSuccess }) {
   const [captchaId, setCaptchaId] = useState('');
   const [captchaCode, setCaptchaCode] = useState('');
   const [captchaInput, setCaptchaInput] = useState('');
+  const [captchaError, setCaptchaError] = useState('');
   const [error, setError] = useState('');
   const [submitting, setSubmitting] = useState(false);
 
@@ -104,27 +104,29 @@ export default function AdminLoginModal({ onLoginSuccess }) {
   );
 
   const refreshCaptcha = useCallback(async () => {
+    setCaptchaError('');
     try {
       const data = await api.get('/auth/captcha');
-      if (data?.code) {
+      if (data?.captchaId && data?.code) {
         setCaptchaId(data.captchaId);
         setCaptchaCode(data.code);
         setCaptchaInput('');
         drawCaptcha(data.code);
         return;
       }
+      throw new Error('Invalid CAPTCHA payload');
     } catch {
-      // Fallback local captcha
+      setCaptchaId('');
+      setCaptchaCode('');
+      setCaptchaInput('');
+      setCaptchaError(
+        L(
+          'Authentication server is unavailable. Unable to load verification CAPTCHA.',
+          'प्रमाणीकरण सर्भर उपलब्ध छैन। सुरक्षा क्याप्चा लोड गर्न सकिएन।'
+        )
+      );
     }
-    let localCode = '';
-    for (let i = 0; i < 5; i++) {
-      localCode += CAPTCHA_CHARS[Math.floor(Math.random() * CAPTCHA_CHARS.length)];
-    }
-    setCaptchaId('local');
-    setCaptchaCode(localCode);
-    setCaptchaInput('');
-    drawCaptcha(localCode);
-  }, [drawCaptcha]);
+  }, [drawCaptcha, L]);
 
   useEffect(() => {
     refreshCaptcha();
@@ -144,6 +146,17 @@ export default function AdminLoginModal({ onLoginSuccess }) {
 
     if (!loginDept) {
       setError(L('Please select a service division.', 'कृपया सेवा फाँट छान्नुहोस्।'));
+      return;
+    }
+
+    if (!captchaId) {
+      setError(
+        L(
+          'Verification code is unavailable. Please refresh CAPTCHA and try again.',
+          'सुरक्षा कोड उपलब्ध छैन। कृपया क्याप्चा रिफ्रेस गरी पुनः प्रयास गर्नुहोस्।'
+        )
+      );
+      refreshCaptcha();
       return;
     }
 
@@ -236,7 +249,11 @@ export default function AdminLoginModal({ onLoginSuccess }) {
         {/* Top Coat of Arms & Title */}
         <div className="flex items-center gap-4 pb-6 border-b border-base-300/80">
           <div className="size-14 rounded-2xl bg-base-200/70 border border-base-300/80 p-2.5 shrink-0 flex items-center justify-center shadow-sm">
-            <img src={NEPAL_EMBLEM_URL} alt="Nepal Emblem" className="w-full h-full object-contain" />
+            {lowBandwidth ? (
+              <Landmark className="size-7 text-primary" aria-hidden="true" />
+            ) : (
+              <img src={NEPAL_EMBLEM_URL} alt="Nepal Emblem" className="w-full h-full object-contain" />
+            )}
           </div>
           <div className="min-w-0 flex-1 space-y-1">
             <div className="text-[11px] font-bold uppercase tracking-wider text-base-content/55">
@@ -258,14 +275,14 @@ export default function AdminLoginModal({ onLoginSuccess }) {
         </div>
 
         {/* Error Alert */}
-        {error && (
+        {(error || captchaError) && (
           <div
             role="alert"
             aria-live="polite"
             className="animate-pop-in alert alert-error alert-soft rounded-xl text-xs font-semibold py-3 px-4 mt-5 flex items-center gap-2.5"
           >
             <AlertCircle className="size-4 shrink-0" />
-            <span>{error}</span>
+            <span>{error || captchaError}</span>
           </div>
         )}
 
@@ -410,7 +427,7 @@ export default function AdminLoginModal({ onLoginSuccess }) {
             <div className="pt-1">
               <button
                 type="submit"
-                disabled={submitting}
+                disabled={submitting || !captchaId}
                 className="btn btn-primary w-full h-12 rounded-xl border-t border-white/20 text-base font-bold shadow-md shadow-primary/25 hover:shadow-lg hover:shadow-primary/35 hover:-translate-y-0.5 active:translate-y-0 active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 focus-visible:ring-offset-base-100 disabled:opacity-70 transition-all duration-150"
               >
                 {submitting ? (

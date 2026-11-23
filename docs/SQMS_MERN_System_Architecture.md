@@ -18,11 +18,12 @@ The Citizen Portal is a public-facing, mobile-responsive portal designed to elim
   * Floating Action Button (`#a11yFab`) opening drawer with text scaling (3 levels), High Contrast, Grayscale, Invert colors, High Saturation, Justify text, Text spacing, Custom large cursor, Hide images, and HTML5 Web Speech (`SpeechSynthesisUtterance`).
 * **Service & Sub-Category Selection**:
   * **Citizenship Service (`citizenship`)**:
-    1. *By Descent (वंशजद्वारा)*
-    2. *Naturalized (अङ्गीकृत)*
-    3. *By Birth (जन्मसिद्ध)*
-    4. *Duplicate / Pratilipi (प्रतिलिपि)*
-    5. *By Marriage (वैवाहिक)*
+    1. *By Descent (`bydescent` · वंशजद्वारा)*
+    2. *Naturalized (`naturalized` · अङ्गीकृत)*
+    3. *Marriage-based (`marriage` · विवाहमा आधारित)*
+    4. *Non-Resident Nepali (`nrn` · गैरआवासीय नेपाली)*
+    5. *Honorary (`honorary` · मानार्थ)*
+    6. *Duplicate / Pratilipi (`duplicate` · प्रतिलिपि)*
   * **National Identity Card (`nid`)**: Biometric enrolment and card status.
 * **Live Telemetry & Queue Card (`#queueCard`)**:
   * **Now Serving Token**: Real-time display (e.g., `C-104`).
@@ -136,27 +137,27 @@ flowchart TB
 ```mermaid
 sequenceDiagram
     autonumber
-    actor Admin as Counter Officer (Desk 4)
+    actor Admin as Counter Officer (Desk 1 / 4)
     participant AP as Admin Portal (React)
-    participant WS as Socket.io Server
+    participant API as Express API
     participant DB as MongoDB
+    participant WS as Socket.io Server
     participant CP as Citizen Portal (React)
-    participant TV as Waiting Lobby TV Display
 
     Admin->>AP: Clicks "Call Next Token"
-    AP->>WS: emit("token:call_next", { departmentId, counterId: 4 })
-    WS->>DB: Atomically increment servingToken & update status to 'SERVING'
-    WS->>DB: Insert AuditLog(Action: 'CALL_NEXT', Counter: 4, Token: 'C-105')
-    DB-->>WS: Return updated queue state
-    WS-->>AP: emit("token:called_success", { currentToken: 'C-105' })
-    AP->>AP: Play dual-tone Web Audio Chime (587Hz -> 880Hz)
+    AP->>API: POST /api/tokens/call-next (Bearer JWT)
+    API->>DB: Mark previous SERVING/RECALLED completed & set next SERVING
+    API->>DB: Insert AuditLog(Action: 'CALL_NEXT', Token: 'C-119')
+    DB-->>API: Return updated queue state
+    API-->>AP: 200 OK { queue, call }
+    AP->>AP: Play dual-tone Web Audio Chime (587.33Hz -> 880Hz)
     
-    par Real-time Broadcast
-        WS-->>CP: broadcast("queue:update", { department: 'citizenship', serving: 'C-105', crowd: 'MODERATE' })
-        CP->>CP: Re-render Token Display (C-105 / च-१०५) with pulse animation
+    par Real-time Room Broadcast
+        API->>WS: io.to(dept).to('admin_global').emit("queue:telemetry_updated", queue)
+        CP->>CP: Re-render Token Display (C-119 / च-११९)
     and
-        WS-->>TV: broadcast("queue:call_announcement", { token: 'C-105', counter: 4, room: 102 })
-        TV->>TV: Play Chime + Devanagari Audio ("टोकन नम्बर च-१०५ काउन्टर नम्बर ४ मा आउनुहोस्")
+        API->>WS: io.to(dept).to('admin_global').emit("queue:token_called", call)
+        CP->>CP: Play Chime + Pulse Animation + Toast
     end
 ```
 
@@ -174,20 +175,19 @@ sequenceDiagram
 
     Citizen->>Chat: Asks complex case ("Naturalized citizenship after 15 years marriage?")
     Chat->>Chat: Check local Knowledge Base (KB)
-    Note over Chat: Confidence below threshold or user clicks "Talk to Officer"
-    Chat->>API: POST /api/queries { citizenName, queryText, channel: 'ai_chat', department: 'citizenship' }
-    API->>DB: Save CitizenQuery(ticketId: "DAO-8821", status: "PENDING")
+    Note over Chat: Unmatched query or user clicks "Yes, Forward to Officer"
+    Chat->>API: POST /api/queries { citizenName, queryText, channel: 'ai_chat', departmentCode: 'citizenship' }
+    API->>DB: Save Inquiry(ticketId: "DAO-8821", status: "PENDING")
     DB-->>API: Saved query
-    API->>WS: emit("admin:new_query", queryRecord)
-    WS-->>Admin: notify("admin:new_query") -> Increment Badge (+1)
+    API->>WS: io.to('admin_global').emit("inquiry:new", queryRecord)
+    WS-->>Admin: notify("inquiry:new") -> Increment Badge (+1)
     Admin->>Admin: Displays query card in Inquiries list
     
     actor Officer as Counter Officer
     Officer->>Admin: Types official clarification & clicks "Send Reply"
-    Admin->>API: PUT /api/queries/:ticketId/reply { replyText, answeredBy: "Officer Sharma" }
-    API->>DB: Update CitizenQuery(status: "ANSWERED", replyText, repliedAt)
-    API->>WS: emit("query:resolved", { ticketId: "DAO-8821", replyText })
-    WS-->>Citizen: Update query status to "Resolved" with response preview
+    Admin->>API: PUT /api/queries/:ticketId/reply { replyText }
+    API->>DB: Update Inquiry(status: "ANSWERED", officerReply)
+    API->>WS: io.to('admin_global').emit("inquiry:updated", queryRecord)
 ```
 
 ---
@@ -215,6 +215,8 @@ const departmentSchema = new mongoose.Schema({
   },
   isCrowdManualOverride: { type: Boolean, default: false },
   estimatedWaitMinutesPerPerson: { type: Number, default: 4 },
+  lastCalledCounter: { type: Number, default: null },
+  lastCalledRoom: { type: String, default: '' },
   activeNotice: {
     en: { type: String, default: '' },
     ne: { type: String, default: '' }
@@ -243,7 +245,7 @@ const tokenSchema = new mongoose.Schema({
   tokenStringNe: { type: String, required: true }, // e.g., 'च-१०५'
   category: { 
     type: String, 
-    enum: ['bydescent', 'naturalized', 'bybirth', 'duplicate', 'marriage', 'nid_general', 'priority_senior'],
+    enum: ['bydescent', 'naturalized', 'bybirth', 'duplicate', 'marriage', 'nrn', 'honorary', 'nid', 'nid_general', 'priority_senior'],
     default: 'bydescent' 
   },
   status: { 
@@ -352,7 +354,11 @@ const auditLogSchema = new mongoose.Schema({
   performedBy: { type: mongoose.Schema.Types.ObjectId, ref: 'User' },
   action: { 
     type: String, 
-    enum: ['CALL_NEXT', 'RECALL', 'ISSUE_TOKEN', 'COMPLETE_TOKEN', 'SKIP_TOKEN', 'TRANSFER_TOKEN', 'MANUAL_OVERRIDE', 'UPDATE_NOTICE'],
+    enum: [
+      'CALL_NEXT', 'RECALL', 'ISSUE_TOKEN', 'COMPLETE_TOKEN', 'SKIP_TOKEN',
+      'TRANSFER_TOKEN', 'MANUAL_OVERRIDE', 'UPDATE_NOTICE', 'DELETE_NOTICE',
+      'COUNTER_UPDATE', 'REQUIREMENT_UPDATE', 'INQUIRY_REPLY', 'LOGIN', 'PASSWORD_RESET'
+    ],
     required: true 
   },
   tokenString: { type: String },
@@ -379,24 +385,28 @@ module.exports = mongoose.model('AuditLog', auditLogSchema);
 | `POST` | `/api/tokens/recall` | Officer (Auth) | Retriggers chime and announcement alert for current token |
 | `POST` | `/api/tokens/complete` | Officer (Auth) | Marks token as served and measures waiting duration |
 | `POST` | `/api/tokens/skip` | Officer (Auth) | Marks citizen as no-show/abandoned |
-| `GET` | `/api/queries` | Officer (Auth) | Fetches citizen inquiries list with filter by status |
+| `GET` | `/api/queries/public` | Public | Fetches sanitized `public_form` inquiries (omits `contactNumber`) |
+| `GET` | `/api/queries/track/:ticketId` | Public | Looks up single ticket by ID (omits `contactNumber`) |
+| `GET` | `/api/queries` | Officer (Auth) | Fetches citizen inquiries list across channels with division scoping |
 | `POST` | `/api/queries` | Public | Submits a public query or chatbot escalation |
 | `PUT` | `/api/queries/:ticketId/reply` | Officer (Auth) | Submits officer's reply to citizen inquiry |
 | `GET` | `/api/announcements` | Public | Fetches currently active announcements |
-| `POST` | `/api/announcements` | Supervisor (Auth) | Creates and publishes bilingual broadcast |
-| `GET` | `/api/statistics/analytics` | Officer (Auth) | Returns hourly throughput, average wait times, charts |
+| `POST` | `/api/announcements` | Officer / Supervisor (Auth) | Creates and publishes bilingual broadcast (`all` requires Supervisor) |
+| `DELETE` | `/api/announcements/:id` | Officer / Supervisor (Auth) | Deletes an announcement |
+| `GET` | `/api/statistics/analytics` | Officer (Auth) | Returns live MongoDB-aggregated daily throughput, wait times & hourly volume |
 | `GET` | `/api/audit-logs` | Officer (Auth) | Retrieves timestamped activity records |
 
 ### 5.2 Real-time WebSocket (Socket.io) Events
 
 * **Server Emitted**:
-  * `queue:telemetry_updated`: Emitted when serving token, latest token, or crowd level changes.
-  * `queue:token_called`: Carries `{ department, tokenString, tokenStringNe, counterNumber, roomNumber }` to trigger synchronized sound chimes and display transitions.
-  * `announcement:new`: Pushes breaking notices to the marquee ticker.
-  * `inquiry:new`: Alerts admin workstation with sound and increments the badge.
+  * `queue:telemetry_updated`: Emitted to `departmentCode` and `admin_global` when serving token, latest token, counters, or crowd level changes.
+  * `queue:token_called`: Emitted to `departmentCode` and `admin_global` with `{ department, tokenString, tokenStringNe, counterNumber, roomNumber, recall? }`.
+  * `requirement:updated`: Emitted to `departmentCode` and `admin_global` when Citizen Charter checklists, fees, or SLAs change.
+  * `announcement:new` / `announcement:deleted`: Emitted to target department room(s) and `admin_global` when circulars are published or removed.
+  * `inquiry:new` / `inquiry:updated`: Emitted to `admin_global` (and sanitized to `departmentCode` for `public_form` threads).
+  * `audit:new`: Emitted strictly to authenticated `admin_global` sockets.
 * **Client Emitted**:
-  * `join:department`: Subscribes client to specific department rooms (`'citizenship'`, `'nid'`).
-  * `token:action`: Dispatches counter actions directly over low-latency socket channel.
+  * `join:department` / `leave:department`: Subscribes client to `'citizenship'`, `'nid'`, or (with JWT handshake auth) `'admin_global'`.
 
 ---
 
@@ -437,8 +447,8 @@ client/
 │   │   ├── SocketContext.jsx   # Real-time WebSocket connection
 │   │   └── A11yContext.jsx     # Font scale, contrast, speech synthesis
 │   ├── services/
-│   │   ├── api.js              # Axios instance with JWT interceptors
-│   │   └── socket.js           # Socket.io connection instance
+│   │   ├── api.js              # Fetch API wrapper with automatic Bearer JWT header
+│   │   └── socket.js           # Socket.io connection instance with JWT handshake auth
 │   └── App.jsx
 ```
 

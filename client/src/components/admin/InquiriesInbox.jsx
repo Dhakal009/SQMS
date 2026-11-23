@@ -50,7 +50,7 @@ export default function InquiriesInbox({ inquiries, setInquiries, showToast }) {
         <div className="card bg-base-100 border border-base-300 rounded-2xl p-5 flex-row items-center justify-between shadow-2xs">
           <div>
             <div className="text-xs font-bold uppercase text-base-content/60">
-              {L('RESOLVED TODAY', 'आज सुनुवाइ गरिएको')}
+              {L('ANSWERED', 'जवाफ दिइएका')}
             </div>
             <div className="text-2xl font-extrabold text-emerald-600 mt-1 tabular-nums">{num(answeredCount)}</div>
           </div>
@@ -60,11 +60,11 @@ export default function InquiriesInbox({ inquiries, setInquiries, showToast }) {
         <div className="card bg-base-100 border border-base-300 rounded-2xl p-5 flex-row items-center justify-between shadow-2xs">
           <div>
             <div className="text-xs font-bold uppercase text-base-content/60">
-              {L('PORTAL & CHATBOT', 'डिजिटल इनटेक')}
+              {L('AI CHAT ESCALATIONS', 'एआई च्याट सोधपुछ')}
             </div>
             <div className="text-2xl font-extrabold text-primary mt-1 tabular-nums">{num(chatbotCount)}</div>
           </div>
-          <span className="badge badge-info text-white font-bold py-2.5 px-3">{L('Online', 'अनलाइन')}</span>
+          <span className="badge badge-info text-white font-bold py-2.5 px-3">{L('Escalated', 'पठाइएका')}</span>
         </div>
       </div>
 

@@ -2,14 +2,31 @@ import React from 'react';
 import { History } from 'lucide-react';
 import { useLanguage } from '../../context/LanguageContext.jsx';
 
+const ACTION_BADGE_MAP = {
+  CALL_NEXT: { cls: 'badge-primary text-white', en: 'Called', ne: 'बोलाइयो' },
+  COMPLETE_TOKEN: { cls: 'badge-success text-white', en: 'Completed', ne: 'सम्पन्न' },
+  ISSUE_TOKEN: { cls: 'badge-info text-white', en: 'Issued', ne: 'जारी' },
+  RECALL: { cls: 'badge-warning text-amber-950', en: 'Recalled', ne: 'पुनः बोलाइयो' },
+  SKIP_TOKEN: { cls: 'badge-error text-white', en: 'Skipped', ne: 'छोडियो' },
+  TRANSFER_TOKEN: { cls: 'badge-info text-white', en: 'Transferred', ne: 'स्थानान्तरित' },
+  MANUAL_OVERRIDE: { cls: 'badge-warning text-amber-950', en: 'Override', ne: 'म्यानुअल' },
+  COUNTER_UPDATE: { cls: 'badge-info text-white', en: 'Counter', ne: 'काउन्टर' },
+  REQUIREMENT_UPDATE: { cls: 'badge-primary text-white', en: 'Charter', ne: 'बडापत्र' },
+  UPDATE_NOTICE: { cls: 'badge-info text-white', en: 'Notice', ne: 'सूचना' },
+  DELETE_NOTICE: { cls: 'badge-error text-white', en: 'Deleted', ne: 'हटाइयो' },
+  INQUIRY_REPLY: { cls: 'badge-success text-white', en: 'Replied', ne: 'जवाफ' },
+  LOGIN: { cls: 'badge-neutral text-white', en: 'Signed In', ne: 'लगइन' },
+  PASSWORD_RESET: { cls: 'badge-warning text-amber-950', en: 'Auth Reset', ne: 'पासवर्ड' }
+};
+
 export default function AuditTrailTable({ department, auditLogs }) {
-  const { L, isNe } = useLanguage();
+  const { L, num, isNe } = useLanguage();
   const isNid = department === 'nid';
 
   const formatTime = (iso) => {
-    if (!iso) return '12:18 PM';
+    if (!iso) return '—';
     const d = new Date(iso);
-    if (isNaN(d.getTime())) return '12:18 PM';
+    if (isNaN(d.getTime())) return '—';
     const h = d.getHours();
     const m = d.getMinutes();
     const ampm = h >= 12 ? 'PM' : 'AM';
@@ -33,7 +50,9 @@ export default function AuditTrailTable({ department, auditLogs }) {
                 )}
           </span>
         </div>
-        <span className="badge badge-sm bg-base-200 text-base-content/70 border border-base-300 py-2.5 px-3">DAO-KTM-2083</span>
+        <span className="badge badge-sm bg-base-200 text-base-content/70 border border-base-300 py-2.5 px-3 tabular-nums">
+          {num(auditLogs.length)} {L('Entries', 'अभिलेख')}
+        </span>
       </div>
 
       <div className="max-h-96 overflow-y-auto overflow-x-auto">
@@ -47,34 +66,31 @@ export default function AuditTrailTable({ department, auditLogs }) {
             </tr>
           </thead>
           <tbody id="auditTableBody">
-            {auditLogs.map((log, idx) => (
-              <tr key={log._id || idx}>
-                <td className="font-mono whitespace-nowrap tabular-nums">
-                  {formatTime(log.timestamp || log.createdAt)}
-                </td>
-                <td>{isNe ? log.detailsNe || log.details : log.details}</td>
-                <td>
-                  {log.officerName === 'Counter Dispenser'
-                    ? L('Counter Dispenser', 'काउन्टर डिस्पेन्सर')
-                    : log.officerName || (isNid ? 'M. Rijal' : 'K. Bhusal')}
-                </td>
-                <td>
-                  <span
-                    className={`badge badge-sm font-bold whitespace-nowrap py-2.5 px-2.5 ${
-                      log.action === 'RECALL'
-                        ? 'badge-warning text-amber-950'
-                        : 'badge-success text-white'
-                    }`}
-                  >
-                    {log.action === 'ISSUE_TOKEN'
-                      ? L('Issued', 'जारी')
-                      : log.action === 'RECALL'
-                      ? L('Recalled', 'पुनः बोलाइयो')
-                      : L('Verified', 'प्रमाणित')}
-                  </span>
-                </td>
-              </tr>
-            ))}
+            {auditLogs.map((log, idx) => {
+              const badgeCfg = ACTION_BADGE_MAP[log.action] || {
+                cls: 'badge-ghost',
+                en: log.action || 'Logged',
+                ne: log.action || 'दर्ता'
+              };
+              return (
+                <tr key={log._id || idx}>
+                  <td className="font-mono whitespace-nowrap tabular-nums">
+                    {formatTime(log.timestamp || log.createdAt)}
+                  </td>
+                  <td>{isNe ? log.detailsNe || log.details : log.details}</td>
+                  <td>
+                    {log.officerName === 'Counter Dispenser'
+                      ? L('Counter Dispenser', 'काउन्टर डिस्पेन्सर')
+                      : log.officerName || '—'}
+                  </td>
+                  <td>
+                    <span className={`badge badge-sm font-bold whitespace-nowrap py-2.5 px-2.5 ${badgeCfg.cls}`}>
+                      {L(badgeCfg.en, badgeCfg.ne)}
+                    </span>
+                  </td>
+                </tr>
+              );
+            })}
           </tbody>
         </table>
       </div>

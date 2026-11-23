@@ -18,6 +18,8 @@ const departmentSchema = new mongoose.Schema({
   },
   isCrowdManualOverride: { type: Boolean, default: false },
   estimatedWaitMinutesPerPerson: { type: Number, default: 4 },
+  lastCalledCounter: { type: Number, default: null },
+  lastCalledRoom: { type: String, default: '' },
   activeNotice: {
     en: { type: String, default: '' },
     ne: { type: String, default: '' }
@@ -32,9 +34,9 @@ const departmentSchema = new mongoose.Schema({
     status: { type: String, enum: ['OPEN', 'ON_BREAK', 'CLOSED'], default: 'OPEN' },
     isSeniorPriority: { type: Boolean, default: false },
     currentToken: { type: String, default: '' },
-    tokensHandled: { type: Number, default: 48 },
-    avgMins: { type: String, default: '6.0 mins' },
-    efficiency: { type: String, default: '95% Efficient' }
+    tokensHandled: { type: Number, default: 0 },
+    avgMins: { type: String, default: '' },
+    efficiency: { type: String, default: '' }
   }]
 }, { timestamps: true });
 

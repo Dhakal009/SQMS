@@ -9,9 +9,11 @@ export default function RequirementEditor({
   setRequirements,
   showToast
 }) {
-  const { L, isNe } = useLanguage();
+  const { L, num, isNe } = useLanguage();
   const [editingKey, setEditingKey] = useState(null);
   const [docsText, setDocsText] = useState('');
+  const [feeInput, setFeeInput] = useState('0');
+  const [slaInput, setSlaInput] = useState('');
   const [saving, setSaving] = useState(false);
 
   const filteredReqs = requirements.filter((r) => r.departmentCode === department);
@@ -20,6 +22,8 @@ export default function RequirementEditor({
     setEditingKey(item.categoryKey);
     const lines = (item.documents || []).map((d) => (isNe ? d.ne || d.en : d.en));
     setDocsText(lines.join('\n'));
+    setFeeInput(String(item.feeNpr ?? 0));
+    setSlaInput(item.turnaroundTimeSla || 'Same Day');
   };
 
   const saveEdit = async (item) => {
@@ -41,7 +45,9 @@ export default function RequirementEditor({
     setSaving(true);
     try {
       const updated = await api.put(`/requirements/${item.categoryKey}`, {
-        documents: updatedDocs
+        documents: updatedDocs,
+        feeNpr: Math.max(0, Number(feeInput) || 0),
+        turnaroundTimeSla: slaInput.trim() || 'Same Day'
       });
       setRequirements((prev) =>
         prev.map((r) => (r.categoryKey === item.categoryKey ? updated : r))
@@ -72,6 +78,8 @@ export default function RequirementEditor({
             <tr className="bg-base-200 text-base-content/70">
               <th>{L('Service Category', 'सेवा श्रेणी')}</th>
               <th>{L('Required Documents', 'आवश्यक कागजातहरू')}</th>
+              <th className="whitespace-nowrap">{L('Fee (NPR)', 'शुल्क (रु.)')}</th>
+              <th className="whitespace-nowrap">{L('Turnaround SLA', 'सेवा अवधि')}</th>
               <th className="w-28 text-right">{L('Actions', 'कार्य')}</th>
             </tr>
           </thead>
@@ -79,6 +87,7 @@ export default function RequirementEditor({
             {filteredReqs.map((item) => {
               const isEditing = editingKey === item.categoryKey;
               const docNames = (item.documents || []).map((d) => (isNe ? d.ne : d.en)).join(', ');
+              const feeVal = Number(item.feeNpr || 0);
               return (
                 <React.Fragment key={item.categoryKey}>
                   <tr>
@@ -87,6 +96,12 @@ export default function RequirementEditor({
                       {item.categoryTitle?.ne ? ` (${item.categoryTitle.ne})` : ''}
                     </td>
                     <td className="leading-relaxed align-top">{docNames}</td>
+                    <td className="whitespace-nowrap align-top font-semibold tabular-nums">
+                      {feeVal === 0 ? L('Free (0)', 'निःशुल्क') : num(feeVal)}
+                    </td>
+                    <td className="whitespace-nowrap align-top text-base-content/80">
+                      {item.turnaroundTimeSla || '—'}
+                    </td>
                     <td className="text-right align-top">
                       <button
                         type="button"
@@ -113,7 +128,7 @@ export default function RequirementEditor({
                   </tr>
                   {isEditing && (
                     <tr>
-                      <td colSpan={3} className="bg-base-200/60 p-4 sm:p-5">
+                      <td colSpan={5} className="bg-base-200/60 p-4 sm:p-5">
                         <div className="bg-base-100 border border-primary/25 rounded-2xl p-4 sm:p-5 shadow-md shadow-primary/5 space-y-4">
                           <div className="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-base-300/80">
                             <div className="flex items-center gap-2 text-xs sm:text-sm font-bold text-base-content">
@@ -129,6 +144,33 @@ export default function RequirementEditor({
                               {docsText.split('\n').filter((s) => s.trim()).length}{' '}
                               {L('items', 'कागजात')}
                             </span>
+                          </div>
+
+                          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+                            <div>
+                              <label className="block text-xs font-semibold text-base-content/75 mb-1.5">
+                                {L('Official Fee (NPR)', 'आधिकारिक शुल्क (रु.)')}
+                              </label>
+                              <input
+                                type="number"
+                                min="0"
+                                value={feeInput}
+                                onChange={(e) => setFeeInput(e.target.value)}
+                                className="input input-sm h-10 w-full bg-base-100 border border-base-300 rounded-xl text-xs sm:text-sm tabular-nums focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/15 transition-all"
+                              />
+                            </div>
+                            <div>
+                              <label className="block text-xs font-semibold text-base-content/75 mb-1.5">
+                                {L('Turnaround Time SLA', 'सेवा अवधि (SLA)')}
+                              </label>
+                              <input
+                                type="text"
+                                value={slaInput}
+                                onChange={(e) => setSlaInput(e.target.value)}
+                                placeholder="e.g. Same Day"
+                                className="input input-sm h-10 w-full bg-base-100 border border-base-300 rounded-xl text-xs sm:text-sm focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/15 transition-all"
+                              />
+                            </div>
                           </div>
 
                           <div>

@@ -17,7 +17,13 @@ const auditLogSchema = new mongoose.Schema({
       'SKIP_TOKEN',
       'TRANSFER_TOKEN',
       'MANUAL_OVERRIDE',
-      'UPDATE_NOTICE'
+      'UPDATE_NOTICE',
+      'DELETE_NOTICE',
+      'COUNTER_UPDATE',
+      'REQUIREMENT_UPDATE',
+      'INQUIRY_REPLY',
+      'LOGIN',
+      'PASSWORD_RESET'
     ],
     required: true
   },

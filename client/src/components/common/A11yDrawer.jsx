@@ -10,9 +10,11 @@ import {
   Gauge,
   Info,
   Languages,
+  Mic,
   Moon,
   MousePointer,
   RotateCcw,
+  Type,
   X
 } from 'lucide-react';
 import { useLanguage } from '../../context/LanguageContext.jsx';
@@ -58,18 +60,23 @@ const NE = {
   'Pause Animation': 'एनिमेसन रोक्नुहोस्',
   'Accessibility Mode': 'पहुँचयोग्यता मोड',
   'Screen Reader': 'स्क्रिन रिडर',
+  'Dyslexia Friendly': 'डिस्लेक्सिया मैत्री',
+  'Voice Input': 'आवाज इनपुट',
   'Accessibility Note': 'पहुँचयोग्यता नोट',
   'Reset Accessibility Settings': 'पहुँचयोग्यता सेटिङ रिसेट गर्नुहोस्',
   'Reset all settings': 'सबै सेटिङ रिसेट गर्नुहोस्'
 };
 
-export default function A11yDrawer() {
+export default function A11yDrawer({ onVoiceQuery }) {
   const { t: baseT, lang, setLang } = useLanguage();
   const t = (key) => {
     if (lang === 'ne' && NE[key]) return NE[key];
     const out = baseT ? baseT(key) : key;
     return out || key;
   };
+  const isNe = lang === 'ne';
+  const voiceSupported =
+    typeof window !== 'undefined' && Boolean(window.SpeechRecognition || window.webkitSpeechRecognition);
 
   const {
     isDark,
@@ -116,7 +123,7 @@ export default function A11yDrawer() {
 
   const activeCount = useMemo(
     () =>
-      Object.entries(a11ySelected || {}).filter(([k, v]) => k !== 'textsize' && k !== 'cursor' && v).length +
+      Object.entries(a11ySelected || {}).filter(([, v]) => Boolean(v)).length +
       (fontIdx !== DEFAULT_FONT_IDX ? 1 : 0) +
       (cursorOn ? 1 : 0) +
       (isDark ? 1 : 0),
@@ -278,7 +285,7 @@ export default function A11yDrawer() {
 
   return (
     <>
-      {/* Hidden SVG filters for color vision deficiency modes */}
+      {/* Hidden SVG Daltonization filters for color vision deficiency contrast enhancement */}
       <svg
         aria-hidden="true"
         style={{ position: 'absolute', width: 0, height: 0, pointerEvents: 'none' }}
@@ -287,27 +294,27 @@ export default function A11yDrawer() {
           <filter id="a11y-protanopia-filter">
             <feColorMatrix
               type="matrix"
-              values="0.567, 0.433, 0, 0, 0
-                      0.558, 0.442, 0, 0, 0
-                      0, 0.242, 0.758, 0, 0
+              values="1, 0, 0, 0, 0
+                      0.25, 0.75, 0, 0, 0
+                      0.45, -0.35, 0.90, 0, 0
                       0, 0, 0, 1, 0"
             />
           </filter>
           <filter id="a11y-deuteranopia-filter">
             <feColorMatrix
               type="matrix"
-              values="0.625, 0.375, 0, 0, 0
-                      0.700, 0.300, 0, 0, 0
-                      0, 0.300, 0.700, 0, 0
+              values="1, 0, 0, 0, 0
+                      0, 0.80, 0.20, 0, 0
+                      0.45, -0.35, 0.90, 0, 0
                       0, 0, 0, 1, 0"
             />
           </filter>
           <filter id="a11y-tritanopia-filter">
             <feColorMatrix
               type="matrix"
-              values="0.950, 0.050, 0, 0, 0
-                      0, 0.433, 0.567, 0, 0
-                      0, 0.475, 0.525, 0, 0
+              values="0.90, -0.25, 0.35, 0, 0
+                      0, 0.85, 0.15, 0, 0
+                      0, 0, 1, 0, 0
                       0, 0, 0, 1, 0"
             />
           </filter>
@@ -627,7 +634,9 @@ export default function A11yDrawer() {
 
                 {showCvdInfo && (
                   <div className="mt-2 p-3 rounded-md bg-[#eef2f8] dark:bg-[#1c2438] text-[12px] leading-relaxed text-[#334155] dark:text-[#cbd5e1] border border-[#d6deeb] dark:border-[#2a3244]">
-                    Color vision filters simulate or adjust red (Protanopia), green (Deuteranopia), and blue (Tritanopia) channels across the entire interface so color-coded queue statuses remain distinguishable.
+                    {isNe
+                      ? 'यी डाल्टोनाइजेसन फिल्टरहरूले रातो (प्रोटानोपिया), हरियो (ड्युटेरोनोपिया) र नीलो (ट्रिटानोपिया) च्यानलहरूको कन्ट्रास्ट पुनःवितरण गरी रङ-आधारित लाम स्थिति छुट्याउन सजिलो बनाउँछन्।'
+                      : 'These Daltonization filters redistribute red (Protanopia), green (Deuteranopia), and blue (Tritanopia) channel contrast so color-coded queue statuses remain easier to distinguish.'}
                   </div>
                 )}
               </section>
@@ -646,7 +655,9 @@ export default function A11yDrawer() {
                     strokeWidth={2.2}
                     aria-hidden="true"
                   />
-                  On low bandwidth mode, images and files will not load making website faster and consumes less data
+                  {isNe
+                    ? 'कम ब्यान्डविथ मोडमा बाह्य तस्बिरहरू लोड गरिँदैनन् र डेटा खपत घटाउन एनिमेसन तथा सजावटी प्रभावहरू बन्द हुन्छन्।'
+                    : 'Low bandwidth mode skips loading external images and disables animations and visual effects to reduce data usage.'}
                 </p>
                 <div className="grid grid-cols-2 gap-2.5">
                   <button
@@ -690,6 +701,34 @@ export default function A11yDrawer() {
                     <CirclePause className="w-[17px] h-[17px] shrink-0" strokeWidth={2} aria-hidden="true" />
                     <span>{t('Pause Animation')}</span>
                   </button>
+
+                  <button
+                    type="button"
+                    aria-pressed={Boolean(a11ySelected.dyslexia)}
+                    onClick={() => toggleA11yTool('dyslexia')}
+                    className={pillBtn(Boolean(a11ySelected.dyslexia))}
+                  >
+                    <Type className="w-[17px] h-[17px] shrink-0" strokeWidth={2} aria-hidden="true" />
+                    <span>{t('Dyslexia Friendly')}</span>
+                  </button>
+
+                  <button
+                    type="button"
+                    disabled={!voiceSupported}
+                    aria-pressed={Boolean(a11ySelected.voice)}
+                    title={
+                      voiceSupported
+                        ? t('Voice Input')
+                        : isNe
+                        ? 'यस ब्राउजरमा आवाज इनपुट समर्थित छैन'
+                        : 'Voice input is not supported in this browser'
+                    }
+                    onClick={() => toggleA11yTool('voice', onVoiceQuery)}
+                    className={`${pillBtn(Boolean(a11ySelected.voice))} disabled:opacity-45 disabled:cursor-not-allowed`}
+                  >
+                    <Mic className="w-[17px] h-[17px] shrink-0" strokeWidth={2} aria-hidden="true" />
+                    <span>{t('Voice Input')}</span>
+                  </button>
                 </div>
 
                 <button
@@ -715,7 +754,9 @@ export default function A11yDrawer() {
                     strokeWidth={2.2}
                     aria-hidden="true"
                   />
-                  Dedicated accessibility mode focuses on the content than on appearance, menu flatens, sliders unfold
+                  {isNe
+                    ? 'पहुँचयोग्यता मोडले छाया हटाएर, लिङ्कहरू अन्डरलाइन गरेर र स्पष्ट किबोर्ड फोकस आउटलाइन थपेर सामग्री पढ्न सजिलो बनाउँछ।'
+                    : 'Focuses on content clarity by removing visual shadows, underlining links, and adding high-visibility keyboard focus outlines.'}
                 </p>
 
                 <div className="grid grid-cols-2 gap-2.5">

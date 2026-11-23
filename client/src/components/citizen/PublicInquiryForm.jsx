@@ -24,6 +24,10 @@ export default function PublicInquiryForm({
   const [posting, setPosting] = useState(false);
   const [receipt, setReceipt] = useState(null);
 
+  const visibleInquiries = (inquiries || []).filter(
+    (q) => q.departmentCode === service && q.channel === 'public_form'
+  );
+
   const handleSubmit = async (e) => {
     e.preventDefault();
     if (!queryText.trim() || posting) return;
@@ -76,7 +80,7 @@ export default function PublicInquiryForm({
             </span>
           )}
           <span className="badge badge-sm bg-base-200 text-base-content/70 border border-base-300 py-2.5 px-3 font-semibold tabular-nums">
-            {num(inquiries.length)} {L('Threads', 'प्रश्नहरू')}
+            {num(visibleInquiries.length)} {L('Threads', 'प्रश्नहरू')}
           </span>
         </div>
       </div>
@@ -138,7 +142,15 @@ export default function PublicInquiryForm({
           </div>
 
           <div className="grid grid-cols-1 gap-3 max-h-80 overflow-y-auto pr-1">
-            {inquiries.map((inq) => {
+            {visibleInquiries.length === 0 ? (
+              <div className="text-center py-6 text-xs sm:text-sm text-base-content/55 border border-dashed border-base-300 rounded-xl">
+                {L(
+                  'No public questions yet for this service division. Be the first to ask!',
+                  'यस सेवा शाखाका लागि हाल कुनै सार्वजनिक प्रश्न छैन। पहिलो प्रश्न सोध्नुहोस्!'
+                )}
+              </div>
+            ) : (
+              visibleInquiries.map((inq) => {
               const isAnswered = inq.status === 'ANSWERED' || inq.status === 'replied';
               const replyText = inq.officerReply?.replyText || inq.reply;
               return (
@@ -188,7 +200,8 @@ export default function PublicInquiryForm({
                   )}
                 </div>
               );
-            })}
+            })
+            )}
           </div>
         </div>
       </div>

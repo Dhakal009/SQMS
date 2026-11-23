@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
-import { FileCheck2, Info, Download, CalendarClock, CheckCircle2, Circle } from 'lucide-react';
+import { FileCheck2, Info, Download, CalendarClock, CheckCircle2, Circle, Banknote, Timer } from 'lucide-react';
 import { useLanguage } from '../../context/LanguageContext.jsx';
+import { OFFICE_INFO } from '../../assets/officeInfo.js';
 
 export default function DocumentChecklist({ activeChecklist, activeChecklistKey, onDownloadToast }) {
   const { t, L, num, pick, isNe } = useLanguage();
@@ -17,6 +18,24 @@ export default function DocumentChecklist({ activeChecklist, activeChecklistKey,
   const checkedForCategory = checkedDocs[activeChecklistKey] || {};
   const checkedCount = documents.filter((_, idx) => Boolean(checkedForCategory[idx])).length;
   const pct = documents.length > 0 ? Math.round((checkedCount / documents.length) * 100) : 0;
+
+  const feeNpr = Number(activeChecklist?.feeNpr || 0);
+  const feeLabel =
+    feeNpr === 0
+      ? L('Free (NPR 0)', 'निःशुल्क (रु. ०)')
+      : L(`NPR ${feeNpr}`, `रु. ${num(feeNpr)}`);
+  const slaLabel = activeChecklist?.turnaroundTimeSla || '—';
+  const formattedRevisionDate = activeChecklist?.updatedAt
+    ? new Date(activeChecklist.updatedAt).toLocaleDateString(isNe ? 'ne-NP' : 'en-GB', {
+        year: 'numeric',
+        month: 'short',
+        day: 'numeric'
+      })
+    : null;
+  const sectionLabel =
+    activeChecklistKey === 'nid'
+      ? L(OFFICE_INFO.rooms.nidEn, OFFICE_INFO.rooms.nidNe)
+      : L(OFFICE_INFO.rooms.citizenshipEn, OFFICE_INFO.rooms.citizenshipNe);
 
   const toggleDoc = (idx) => {
     setCheckedDocs((prev) => {
@@ -39,6 +58,7 @@ export default function DocumentChecklist({ activeChecklist, activeChecklistKey,
       'DISTRICT ADMINISTRATION OFFICE, KATHMANDU',
       '============================================================',
       `SERVICE CHECKLIST & WARD RECOMMENDATION TEMPLATE — ${title.toUpperCase()}`,
+      `Official Fee: ${feeNpr === 0 ? 'Free (NPR 0)' : `NPR ${feeNpr}`} | Expected Turnaround: ${slaLabel}`,
       '',
       `Compliance Note: ${pick(activeChecklist?.complianceNote)}`,
       '',
@@ -65,7 +85,7 @@ export default function DocumentChecklist({ activeChecklist, activeChecklistKey,
   return (
     <div id="checklistCard" className="card bg-base-100 border border-base-300 rounded-2xl shadow-xs overflow-hidden">
       {/* Header Bar */}
-      <div className="bg-base-100 text-base-content border-b border-base-300 px-5 py-4 flex items-center justify-between gap-3">
+      <div className="bg-base-100 text-base-content border-b border-base-300 px-5 py-4 flex flex-wrap items-center justify-between gap-3">
         <div className="flex items-center gap-2.5 font-bold text-xs sm:text-sm">
           <FileCheck2 className="size-4 text-primary shrink-0" />
           <span>
@@ -73,20 +93,34 @@ export default function DocumentChecklist({ activeChecklist, activeChecklistKey,
           </span>
         </div>
 
-        {documents.length > 0 && (
-          <div className="flex items-center gap-2.5">
-            <progress
-              className="progress progress-success w-24 h-2 bg-base-300 hidden sm:inline-block"
-              value={checkedCount}
-              max={documents.length}
-            />
-            <span className="badge badge-sm bg-base-200 text-base-content/70 border border-base-300 py-2.5 px-3 font-semibold tabular-nums">
-              {isNe
-                ? `${num(checkedCount)} / ${num(documents.length)} तयार (${num(pct)}%)`
-                : `${checkedCount} / ${documents.length} Ready (${pct}%)`}
+        <div className="flex flex-wrap items-center gap-2">
+          <span className="badge badge-sm bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 border border-emerald-500/25 py-2.5 px-3 font-semibold gap-1.5">
+            <Banknote className="size-3.5 shrink-0" />
+            <span>
+              {L('Fee:', 'शुल्क:')} {feeLabel}
             </span>
-          </div>
-        )}
+          </span>
+          <span className="badge badge-sm bg-sky-500/10 text-sky-700 dark:text-sky-300 border border-sky-500/25 py-2.5 px-3 font-semibold gap-1.5">
+            <Timer className="size-3.5 shrink-0" />
+            <span>
+              {L('SLA:', 'समय:')} {slaLabel}
+            </span>
+          </span>
+          {documents.length > 0 && (
+            <div className="flex items-center gap-2">
+              <progress
+                className="progress progress-success w-20 h-2 bg-base-300 hidden sm:inline-block"
+                value={checkedCount}
+                max={documents.length}
+              />
+              <span className="badge badge-sm bg-base-200 text-base-content/70 border border-base-300 py-2.5 px-3 font-semibold tabular-nums">
+                {isNe
+                  ? `${num(checkedCount)} / ${num(documents.length)} तयार (${num(pct)}%)`
+                  : `${checkedCount} / ${documents.length} Ready (${pct}%)`}
+              </span>
+            </div>
+          )}
+        </div>
       </div>
 
       <div className="p-5 space-y-5">
@@ -145,15 +179,12 @@ export default function DocumentChecklist({ activeChecklist, activeChecklistKey,
           <div className="inline-flex items-center gap-1.5">
             <CalendarClock className="size-4 text-primary shrink-0" />
             <span>
-              {activeChecklistKey === 'nid'
+              {formattedRevisionDate
                 ? L(
-                    'List last revised: 2082-04-20 · NID section, counter 4–5',
-                    'सूची अन्तिम संशोधन: २०८२-०४-२० · एनआईडी शाखा, काउन्टर ४–५'
+                    `Last revised: ${formattedRevisionDate} · ${sectionLabel}`,
+                    `अन्तिम संशोधन: ${num(formattedRevisionDate)} · ${sectionLabel}`
                   )
-                : L(
-                    'List last revised: 2082-04-12 · Citizenship section, counter 1–3',
-                    'सूची अन्तिम संशोधन: २०८२-०४-१२ · नागरिकता शाखा, काउन्टर १–३'
-                  )}
+                : sectionLabel}
             </span>
           </div>
           <button

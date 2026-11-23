@@ -1,7 +1,7 @@
 const express = require('express');
 const Department = require('../models/Department');
 const AuditLog = require('../models/AuditLog');
-const { protect } = require('../middleware/auth');
+const { protect, requireDepartmentAccess } = require('../middleware/auth');
 
 const router = express.Router();
 
@@ -21,8 +21,10 @@ function formatDepartment(dept) {
   const servingNe = `${d.tokenPrefixNe}-${toNeDigits(String(Math.max(0, d.currentServingToken)).padStart(3, '0'))}`;
   const latestNe = `${d.tokenPrefixNe}-${toNeDigits(String(Math.max(0, d.latestIssuedToken)).padStart(3, '0'))}`;
   const waiting = Math.max(0, d.latestIssuedToken - d.currentServingToken);
-  const openCounters = (d.counters || []).filter((c) => c.status === 'OPEN').length || 1;
-  const estimatedWaitMinutes = Math.ceil((waiting * (d.estimatedWaitMinutesPerPerson || 4)) / openCounters);
+  const openCounters = (d.counters || []).filter((c) => c.status === 'OPEN').length;
+  const estimatedWaitMinutes = openCounters > 0
+    ? Math.ceil((waiting * (d.estimatedWaitMinutesPerPerson || 4)) / openCounters)
+    : null;
 
   return {
     ...d,
@@ -31,6 +33,7 @@ function formatDepartment(dept) {
     servingNe,
     latestNe,
     waiting,
+    openCounters,
     estimatedWaitMinutes
   };
 }
@@ -57,7 +60,7 @@ router.get('/:code', async (req, res) => {
 });
 
 // PATCH /api/departments/:code/counters/:number - Update counter status or settings
-router.patch('/:code/counters/:number', protect, async (req, res) => {
+router.patch('/:code/counters/:number', protect, requireDepartmentAccess((req) => req.params.code), async (req, res) => {
   try {
     const dept = await Department.findOne({ code: req.params.code });
     if (!dept) return res.status(404).json({ error: 'Department not found' });
@@ -66,11 +69,17 @@ router.patch('/:code/counters/:number', protect, async (req, res) => {
     const counter = dept.counters.find((c) => c.counterNumber === counterNum);
     if (!counter) return res.status(404).json({ error: 'Counter not found' });
 
+    const changes = [];
+    const changesNe = [];
     if (req.body.status && ['OPEN', 'ON_BREAK', 'CLOSED'].includes(req.body.status)) {
       counter.status = req.body.status;
+      changes.push(`status ${counter.status}`);
+      changesNe.push(`स्थिति ${counter.status}`);
     }
     if (req.body.isSeniorPriority !== undefined) {
       counter.isSeniorPriority = Boolean(req.body.isSeniorPriority);
+      changes.push(`priority ${counter.isSeniorPriority ? 'ON' : 'OFF'}`);
+      changesNe.push(`प्राथमिकता ${counter.isSeniorPriority ? 'सक्रिय' : 'बन्द'}`);
     }
 
     dept.markModified('counters');
@@ -78,18 +87,24 @@ router.patch('/:code/counters/:number', protect, async (req, res) => {
 
     const formatted = formatDepartment(dept);
     const io = req.app.get('io');
-    if (io) io.emit('queue:telemetry_updated', formatted);
+    if (io) io.to(dept.code).to('admin_global').emit('queue:telemetry_updated', formatted);
+
+    const deptLabel = dept.code === 'nid' ? 'National ID' : 'Citizenship';
+    const deptLabelNe = dept.code === 'nid' ? 'राष्ट्रिय परिचयपत्र' : 'नागरिकता';
+    const summaryEn = changes.length ? changes.join(', ') : `status ${counter.status}`;
+    const summaryNe = changesNe.length ? changesNe.join(', ') : `स्थिति ${counter.status}`;
 
     const log = await AuditLog.create({
       departmentCode: dept.code,
       counterNumber: counterNum,
-      officerName: req.user?.name?.en || 'Officer',
-      action: 'MANUAL_OVERRIDE',
+      performedBy: req.user?.id,
+      officerName: req.user?.name?.en || req.user?.username || 'Officer',
+      action: 'COUNTER_UPDATE',
       tokenString: formatted.serving,
-      details: `[${dept.code === 'nid' ? 'National ID' : 'Citizenship'}] Counter ${counterNum} set to ${counter.status}`,
-      detailsNe: `[${dept.code === 'nid' ? 'राष्ट्रिय परिचयपत्र' : 'नागरिकता'}] काउन्टर ${counterNum} — ${counter.status}`
+      details: `[${deptLabel}] Counter ${counterNum} updated (${summaryEn})`,
+      detailsNe: `[${deptLabelNe}] काउन्टर ${counterNum} अद्यावधिक (${summaryNe})`
     });
-    if (io) io.emit('audit:new', log);
+    if (io) io.to('admin_global').emit('audit:new', log);
 
     res.json(formatted);
   } catch (err) {
@@ -98,13 +113,16 @@ router.patch('/:code/counters/:number', protect, async (req, res) => {
 });
 
 // PATCH /api/departments/:code/settings - Update department wait time & notice
-router.patch('/:code/settings', protect, async (req, res) => {
+router.patch('/:code/settings', protect, requireDepartmentAccess((req) => req.params.code), async (req, res) => {
   try {
     const dept = await Department.findOne({ code: req.params.code });
     if (!dept) return res.status(404).json({ error: 'Department not found' });
 
-    if (req.body.estimatedWaitMinutesPerPerson) {
-      dept.estimatedWaitMinutesPerPerson = Number(req.body.estimatedWaitMinutesPerPerson);
+    if (req.body.estimatedWaitMinutesPerPerson !== undefined) {
+      const rate = Number(req.body.estimatedWaitMinutesPerPerson);
+      if (Number.isFinite(rate) && rate >= 1) {
+        dept.estimatedWaitMinutesPerPerson = rate;
+      }
     }
     if (req.body.activeNotice !== undefined) {
       dept.activeNotice = {
@@ -112,7 +130,7 @@ router.patch('/:code/settings', protect, async (req, res) => {
         ne: req.body.activeNotice?.ne ?? ''
       };
     }
-    if (req.body.deskStatus && req.body.counterNumber) {
+    if (req.body.deskStatus && ['OPEN', 'ON_BREAK', 'CLOSED'].includes(req.body.deskStatus) && req.body.counterNumber) {
       const c = dept.counters.find((x) => x.counterNumber === Number(req.body.counterNumber));
       if (c) c.status = req.body.deskStatus;
       dept.markModified('counters');
@@ -121,7 +139,19 @@ router.patch('/:code/settings', protect, async (req, res) => {
     await dept.save();
     const formatted = formatDepartment(dept);
     const io = req.app.get('io');
-    if (io) io.emit('queue:telemetry_updated', formatted);
+    if (io) io.to(dept.code).to('admin_global').emit('queue:telemetry_updated', formatted);
+
+    const log = await AuditLog.create({
+      departmentCode: dept.code,
+      counterNumber: Number(req.body.counterNumber || req.user?.desk || (dept.code === 'nid' ? 4 : 1)),
+      performedBy: req.user?.id,
+      officerName: req.user?.name?.en || req.user?.username || 'Officer',
+      action: 'COUNTER_UPDATE',
+      tokenString: formatted.serving,
+      details: `[${dept.code === 'nid' ? 'National ID' : 'Citizenship'}] Updated terminal settings & department ticker notice`,
+      detailsNe: `[${dept.code === 'nid' ? 'राष्ट्रिय परिचयपत्र' : 'नागरिकता'}] टर्मिनल सेटिङ र विभागीय सूचना अद्यावधिक`
+    });
+    if (io) io.to('admin_global').emit('audit:new', log);
 
     res.json(formatted);
   } catch (err) {

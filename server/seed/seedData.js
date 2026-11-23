@@ -5,6 +5,12 @@ const Announcement = require('../models/Announcement');
 const Inquiry = require('../models/Inquiry');
 const AuditLog = require('../models/AuditLog');
 const User = require('../models/User');
+const Token = require('../models/Token');
+
+const NE_DIGITS = ['०', '१', '२', '३', '४', '५', '६', '७', '८', '९'];
+function toNeDigits(str) {
+  return String(str).replace(/\d/g, (d) => NE_DIGITS[d]);
+}
 
 async function seedDatabase() {
   // 1. Seed Departments (citizenship & nid)
@@ -22,6 +28,8 @@ async function seedDatabase() {
         crowdLevel: 'high',
         isCrowdManualOverride: false,
         estimatedWaitMinutesPerPerson: 4,
+        lastCalledCounter: 1,
+        lastCalledRoom: '102',
         activeNotice: {
           en: 'High visitor volume expected after SEE examination results.',
           ne: 'एसईई परीक्षाको नतिजा पछि उच्च आगन्तुक चाप अपेक्षित।'
@@ -36,9 +44,9 @@ async function seedDatabase() {
             status: 'OPEN',
             isSeniorPriority: false,
             currentToken: 'C-118',
-            tokensHandled: 52,
-            avgMins: '5.8 mins',
-            efficiency: '98% Efficient'
+            tokensHandled: 0,
+            avgMins: '',
+            efficiency: ''
           },
           {
             counterNumber: 2,
@@ -49,9 +57,9 @@ async function seedDatabase() {
             status: 'OPEN',
             isSeniorPriority: false,
             currentToken: 'C-117',
-            tokensHandled: 48,
-            avgMins: '6.2 mins',
-            efficiency: '94% Efficient'
+            tokensHandled: 0,
+            avgMins: '',
+            efficiency: ''
           },
           {
             counterNumber: 3,
@@ -62,9 +70,9 @@ async function seedDatabase() {
             status: 'OPEN',
             isSeniorPriority: true,
             currentToken: 'C-041',
-            tokensHandled: 42,
-            avgMins: '7.1 mins',
-            efficiency: '92% Efficient'
+            tokensHandled: 0,
+            avgMins: '',
+            efficiency: ''
           }
         ]
       },
@@ -74,10 +82,12 @@ async function seedDatabase() {
         tokenPrefix: 'N',
         tokenPrefixNe: 'न',
         currentServingToken: 42,
-        latestIssuedToken: 50,
+        latestIssuedToken: 47,
         crowdLevel: 'moderate',
         isCrowdManualOverride: false,
         estimatedWaitMinutesPerPerson: 3,
+        lastCalledCounter: 4,
+        lastCalledRoom: '104',
         activeNotice: {
           en: 'NID enrolment desks close at 3:00 PM — please arrive early.',
           ne: 'एनआईडी दर्ता डेस्क दिउँसो ३:०० बजे बन्द हुन्छ — चाँडै आउनुहोस्।'
@@ -92,9 +102,9 @@ async function seedDatabase() {
             status: 'OPEN',
             isSeniorPriority: false,
             currentToken: 'N-042',
-            tokensHandled: 58,
-            avgMins: '7.4 mins',
-            efficiency: '96% Efficient'
+            tokensHandled: 0,
+            avgMins: '',
+            efficiency: ''
           },
           {
             counterNumber: 5,
@@ -105,14 +115,24 @@ async function seedDatabase() {
             status: 'ON_BREAK',
             isSeniorPriority: false,
             currentToken: 'N-039',
-            tokensHandled: 38,
-            avgMins: '6.8 mins',
-            efficiency: '92% Efficient'
+            tokensHandled: 0,
+            avgMins: '',
+            efficiency: ''
           }
         ]
       }
     ]);
     console.log('[Seed] Created Citizenship & NID Departments');
+  } else {
+    // Idempotent backfill for existing local databases
+    await Department.updateOne(
+      { code: 'citizenship', lastCalledCounter: null },
+      { $set: { lastCalledCounter: 1, lastCalledRoom: '102' } }
+    );
+    await Department.updateOne(
+      { code: 'nid', lastCalledCounter: null },
+      { $set: { lastCalledCounter: 4, lastCalledRoom: '104' } }
+    );
   }
 
   // 2. Seed Document Checklists & Citizen Charter (Requirement)
@@ -353,13 +373,31 @@ async function seedDatabase() {
         username: 'admin',
         passwordHash,
         role: 'SUPERVISOR',
+        employeeId: 'DAO-KTM-2081/042',
+        designation: {
+          en: 'Information Officer · Section Officer',
+          ne: 'सूचना अधिकृत · शाखा अधिकृत'
+        },
         name: { en: 'Khimraj Bhusal', ne: 'खिमराज भुसाल' },
         desk: 1,
         room: '102',
         departments: ['citizenship', 'nid']
       }
     ]);
-    console.log('[Seed] Created default officer account (username: admin, password: admin)');
+    console.log('[Seed] Created default officer account (username: admin)');
+  } else {
+    await User.updateOne(
+      { username: 'admin', $or: [{ employeeId: { $exists: false } }, { employeeId: '' }] },
+      {
+        $set: {
+          employeeId: 'DAO-KTM-2081/042',
+          designation: {
+            en: 'Information Officer · Section Officer',
+            ne: 'सूचना अधिकृत · शाखा अधिकृत'
+          }
+        }
+      }
+    );
   }
 
   // 4. Seed Announcements
@@ -490,6 +528,163 @@ async function seedDatabase() {
       }
     ]);
     console.log('[Seed] Created initial Audit Logs');
+  }
+
+  // 7. Seed realistic today Token records for live daily analytics
+  if ((await Token.countDocuments()) === 0) {
+    const startOfToday = new Date();
+    startOfToday.setHours(0, 0, 0, 0);
+    const todayAt = (hour, minute) =>
+      new Date(startOfToday.getTime() + (hour * 60 + minute) * 60000);
+
+    const tokenDocs = [];
+
+    // Citizenship historical tokens: C-090 .. C-117 (28 tokens across 10 AM - 4 PM)
+    const citizenshipSchedule = [
+      [10, 5], [10, 18], [10, 32], [10, 47],
+      [11, 3], [11, 11], [11, 19], [11, 27], [11, 36], [11, 44], [11, 53],
+      [12, 4], [12, 12], [12, 22], [12, 31], [12, 41], [12, 52],
+      [13, 8], [13, 20], [13, 34], [13, 48],
+      [14, 6], [14, 24], [14, 43],
+      [15, 10], [15, 35],
+      [16, 5], [16, 22]
+    ];
+    const citizenshipCategories = ['bydescent', 'naturalized', 'marriage', 'duplicate', 'nrn'];
+
+    citizenshipSchedule.forEach(([h, m], idx) => {
+      const num = 90 + idx;
+      const padded = String(num).padStart(3, '0');
+      const issuedAt = todayAt(h, m);
+      const waitMins = 6 + (idx % 9);
+      const serviceMins = 4 + (idx % 5);
+      const calledAt = new Date(issuedAt.getTime() + waitMins * 60000);
+      const completedAt = new Date(calledAt.getTime() + serviceMins * 60000);
+      const isSkipped = idx === 8 || idx === 19;
+
+      tokenDocs.push({
+        departmentCode: 'citizenship',
+        tokenNumber: num,
+        tokenString: `C-${padded}`,
+        tokenStringNe: `च-${toNeDigits(padded)}`,
+        category: citizenshipCategories[idx % citizenshipCategories.length],
+        status: isSkipped ? 'SKIPPED' : 'COMPLETED',
+        counterServedAt: (idx % 3) + 1,
+        issuedAt,
+        calledAt,
+        completedAt,
+        waitTimeSeconds: waitMins * 60,
+        createdAt: issuedAt,
+        updatedAt: completedAt
+      });
+    });
+
+    // Currently serving Citizenship token C-118 + waiting C-119 .. C-125
+    const c118Issued = todayAt(16, 25);
+    const c118Called = todayAt(16, 35);
+    tokenDocs.push({
+      departmentCode: 'citizenship',
+      tokenNumber: 118,
+      tokenString: 'C-118',
+      tokenStringNe: `च-${toNeDigits('118')}`,
+      category: 'bydescent',
+      status: 'SERVING',
+      counterServedAt: 1,
+      issuedAt: c118Issued,
+      calledAt: c118Called,
+      waitTimeSeconds: 600,
+      createdAt: c118Issued,
+      updatedAt: c118Called
+    });
+
+    for (let n = 119; n <= 125; n++) {
+      const padded = String(n).padStart(3, '0');
+      const issuedAt = todayAt(16, 27 + (n - 119) * 3);
+      tokenDocs.push({
+        departmentCode: 'citizenship',
+        tokenNumber: n,
+        tokenString: `C-${padded}`,
+        tokenStringNe: `च-${toNeDigits(padded)}`,
+        category: citizenshipCategories[n % citizenshipCategories.length],
+        status: 'WAITING',
+        issuedAt,
+        createdAt: issuedAt,
+        updatedAt: issuedAt
+      });
+    }
+
+    // NID historical tokens: N-024 .. N-041 (18 tokens across 10 AM - 3 PM)
+    const nidSchedule = [
+      [10, 8], [10, 25], [10, 42],
+      [11, 5], [11, 17], [11, 29], [11, 41], [11, 54],
+      [12, 7], [12, 21], [12, 35], [12, 49],
+      [13, 10], [13, 28], [13, 46],
+      [14, 12], [14, 38],
+      [15, 8]
+    ];
+
+    nidSchedule.forEach(([h, m], idx) => {
+      const num = 24 + idx;
+      const padded = String(num).padStart(3, '0');
+      const issuedAt = todayAt(h, m);
+      const waitMins = 7 + (idx % 7);
+      const serviceMins = 5 + (idx % 4);
+      const calledAt = new Date(issuedAt.getTime() + waitMins * 60000);
+      const completedAt = new Date(calledAt.getTime() + serviceMins * 60000);
+      const isSkipped = idx === 9;
+
+      tokenDocs.push({
+        departmentCode: 'nid',
+        tokenNumber: num,
+        tokenString: `N-${padded}`,
+        tokenStringNe: `न-${toNeDigits(padded)}`,
+        category: 'nid',
+        status: isSkipped ? 'SKIPPED' : 'COMPLETED',
+        counterServedAt: idx % 2 === 0 ? 4 : 5,
+        issuedAt,
+        calledAt,
+        completedAt,
+        waitTimeSeconds: waitMins * 60,
+        createdAt: issuedAt,
+        updatedAt: completedAt
+      });
+    });
+
+    // Currently serving NID token N-042 + waiting N-043 .. N-047
+    const n042Issued = todayAt(15, 10);
+    const n042Called = todayAt(15, 20);
+    tokenDocs.push({
+      departmentCode: 'nid',
+      tokenNumber: 42,
+      tokenString: 'N-042',
+      tokenStringNe: `न-${toNeDigits('042')}`,
+      category: 'nid',
+      status: 'SERVING',
+      counterServedAt: 4,
+      issuedAt: n042Issued,
+      calledAt: n042Called,
+      waitTimeSeconds: 600,
+      createdAt: n042Issued,
+      updatedAt: n042Called
+    });
+
+    for (let n = 43; n <= 47; n++) {
+      const padded = String(n).padStart(3, '0');
+      const issuedAt = todayAt(15, 15 + (n - 43) * 4);
+      tokenDocs.push({
+        departmentCode: 'nid',
+        tokenNumber: n,
+        tokenString: `N-${padded}`,
+        tokenStringNe: `न-${toNeDigits(padded)}`,
+        category: 'nid',
+        status: 'WAITING',
+        issuedAt,
+        createdAt: issuedAt,
+        updatedAt: issuedAt
+      });
+    }
+
+    await Token.insertMany(tokenDocs);
+    console.log('[Seed] Created sample daily Token records');
   }
 }
 

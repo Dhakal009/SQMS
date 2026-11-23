@@ -26,5 +26,6 @@ const tokenSchema = new mongoose.Schema({
 
 tokenSchema.index({ departmentCode: 1, tokenNumber: 1 });
 tokenSchema.index({ status: 1, departmentCode: 1 });
+tokenSchema.index({ departmentCode: 1, createdAt: -1 });
 
 module.exports = mongoose.model('Token', tokenSchema);

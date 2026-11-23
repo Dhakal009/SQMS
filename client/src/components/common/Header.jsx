@@ -1,18 +1,27 @@
 import React, { useState, useRef, useEffect } from 'react';
-import { Power, User, ShieldCheck, ChevronDown, BadgeCheck, MapPin } from 'lucide-react';
+import { Power, User, ShieldCheck, ChevronDown, BadgeCheck, MapPin, Landmark } from 'lucide-react';
 import { NEPAL_EMBLEM_URL } from '../../assets/emblem.js';
 import { useLanguage } from '../../context/LanguageContext.jsx';
 import { useAuth } from '../../context/AuthContext.jsx';
+import { useSocketContext } from '../../context/SocketContext.jsx';
+import { useA11y } from '../../context/A11yContext.jsx';
 import LanguageToggle from './LanguageToggle.jsx';
 import ThemeToggle from './ThemeToggle.jsx';
 
 export default function Header({ viewMode }) {
-  const { t, L } = useLanguage();
+  const { t, L, pick, num } = useLanguage();
   const { user, department, isAuthenticated, logout } = useAuth();
+  const { connected } = useSocketContext();
+  const { lowBandwidth } = useA11y();
   const [profileOpen, setProfileOpen] = useState(false);
   const profileRef = useRef(null);
 
   const isAdminView = viewMode === 'admin';
+  const roomVal = user?.room || (department === 'nid' ? '104' : '102');
+  const deskVal = user?.desk || (department === 'nid' ? 4 : 1);
+  const designationText =
+    pick(user?.designation) ||
+    (user?.role === 'SUPERVISOR' ? L('Supervisor', 'सुपरभाइजर') : L('Counter Officer', 'काउन्टर अधिकृत'));
 
   useEffect(() => {
     const handleClickOutside = (e) => {
@@ -39,11 +48,15 @@ export default function Header({ viewMode }) {
           {/* Emblem + office */}
           <div className="order-1 flex flex-1 items-center gap-3 sm:gap-4 min-w-0">
             <div className="size-12 sm:size-16 rounded-full bg-white p-1.5 shrink-0 grid place-items-center ring-2 ring-white/20 shadow-md">
-              <img
-                src={NEPAL_EMBLEM_URL}
-                alt="Government of Nepal Emblem"
-                className="w-full h-full object-contain"
-              />
+              {lowBandwidth ? (
+                <Landmark className="size-6 sm:size-8 text-[#0b1f45]" aria-hidden="true" />
+              ) : (
+                <img
+                  src={NEPAL_EMBLEM_URL}
+                  alt="Government of Nepal Emblem"
+                  className="w-full h-full object-contain"
+                />
+              )}
             </div>
 
             <span aria-hidden="true" className="hidden sm:block h-12 w-px bg-white/15" />
@@ -66,9 +79,11 @@ export default function Header({ viewMode }) {
           {/* Live status (desktop) */}
           <div className="order-2 hidden lg:flex items-center">
             <div className="inline-flex items-center gap-2.5 h-10 px-4 rounded-full bg-white/[0.08] border border-white/15 text-[13px] font-semibold text-slate-100">
-              <span className="status status-success status-xs"></span>
+              <span className={`status ${connected ? 'status-success' : 'status-warning'} status-xs`}></span>
               <span>
-                {isAdminView
+                {!connected
+                  ? t('Reconnecting…')
+                  : isAdminView
                   ? t('e-Queue MIS · Active')
                   : t('e-Queue MIS · Public Live Portal')}
               </span>
@@ -78,9 +93,11 @@ export default function Header({ viewMode }) {
           {/* Controls: second row on mobile (system name + toggles) */}
           <div className="order-3 basis-full sm:basis-auto flex items-center justify-between sm:justify-end gap-3 sm:gap-2 pt-2.5 sm:pt-0 border-t border-white/10 sm:border-0 shrink-0">
             <div className="sm:hidden flex items-start gap-2 min-w-0 text-[11px] leading-snug text-sky-300 font-medium">
-              <span className="status status-success status-xs mt-[5px] shrink-0"></span>
+              <span className={`status ${connected ? 'status-success' : 'status-warning'} status-xs mt-[5px] shrink-0`}></span>
               <span className="min-w-0">
-                {isAdminView
+                {!connected
+                  ? t('Reconnecting…')
+                  : isAdminView
                   ? t('Smart Queue Management System (e-Queue MIS)')
                   : t('Smart Queue Management System (e-Queue Citizen Portal)')}
               </span>
@@ -135,25 +152,40 @@ export default function Header({ viewMode }) {
                         </div>
                         <div className="min-w-0 flex-1 space-y-1">
                           <div className="font-bold text-[15px] text-base-content leading-tight tracking-tight truncate">
-                            {user?.name?.en || 'Khimraj Bhusal'}
+                            {pick(user?.name) || user?.username || '—'}
                           </div>
-                          <div className="inline-flex items-center text-[11px] font-semibold text-primary dark:text-sky-300 bg-primary/8 border border-primary/15 px-2 py-0.5 rounded-md">
-                            {L('Information Officer · Section Officer', 'सूचना अधिकृत · शाखा अधिकृत')}
+                          <div className="inline-flex items-center gap-1.5 text-[11px] font-semibold text-primary dark:text-sky-300 bg-primary/8 border border-primary/15 px-2 py-0.5 rounded-md">
+                            <span>{designationText}</span>
+                            {user?.role && (
+                              <span className="opacity-70">· {user.role}</span>
+                            )}
                           </div>
                         </div>
                       </div>
 
                       {/* Structured Officer Metadata */}
                       <div className="px-4 py-3 space-y-2 text-xs">
-                        <div className="flex items-center justify-between gap-3 py-0.5">
-                          <span className="inline-flex items-center gap-1.5 text-base-content/55 font-medium">
-                            <BadgeCheck className="size-3.5 shrink-0" />
-                            <span>{L('Emp ID', 'कर्मचारी नं.')}</span>
-                          </span>
-                          <span className="font-mono text-[11.5px] font-semibold text-base-content/90">
-                            DAO-KTM-2081/042
-                          </span>
-                        </div>
+                        {user?.employeeId ? (
+                          <div className="flex items-center justify-between gap-3 py-0.5">
+                            <span className="inline-flex items-center gap-1.5 text-base-content/55 font-medium">
+                              <BadgeCheck className="size-3.5 shrink-0" />
+                              <span>{L('Emp ID', 'कर्मचारी नं.')}</span>
+                            </span>
+                            <span className="font-mono text-[11.5px] font-semibold text-base-content/90">
+                              {user.employeeId}
+                            </span>
+                          </div>
+                        ) : (
+                          <div className="flex items-center justify-between gap-3 py-0.5">
+                            <span className="inline-flex items-center gap-1.5 text-base-content/55 font-medium">
+                              <BadgeCheck className="size-3.5 shrink-0" />
+                              <span>{L('Username', 'प्रयोगकर्ता')}</span>
+                            </span>
+                            <span className="font-mono text-[11.5px] font-semibold text-base-content/90">
+                              {user?.username || '—'}
+                            </span>
+                          </div>
+                        )}
 
                         <div className="flex items-center justify-between gap-3 py-0.5">
                           <span className="inline-flex items-center gap-1.5 text-base-content/55 font-medium">
@@ -161,9 +193,10 @@ export default function Header({ viewMode }) {
                             <span>{L('Workstation', 'कार्यकक्ष')}</span>
                           </span>
                           <span className="font-semibold text-base-content/90">
-                            {department === 'nid'
-                              ? L('Room 104 · Counter 4', 'कोठा १०४ · काउन्टर ४')
-                              : L('Room 102 · Counter 1', 'कोठा १०२ · काउन्टर १')}
+                            {L(
+                              `Room ${roomVal} · Counter ${deskVal}`,
+                              `कोठा ${num(roomVal)} · काउन्टर ${num(deskVal)}`
+                            )}
                           </span>
                         </div>
 
@@ -172,9 +205,23 @@ export default function Header({ viewMode }) {
                             <ShieldCheck className="size-3.5 shrink-0" />
                             <span>{L('Status', 'स्थिति')}</span>
                           </span>
-                          <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full bg-emerald-500/10 border border-emerald-500/20 text-emerald-700 dark:text-emerald-300 text-[11px] font-semibold">
-                            <span className="size-1.5 rounded-full bg-emerald-500 animate-pulse" />
-                            <span>{L('Online (Active Duty)', 'ड्यूटीमा सक्रिय')}</span>
+                          <span
+                            className={`inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full border text-[11px] font-semibold ${
+                              connected
+                                ? 'bg-emerald-500/10 border-emerald-500/20 text-emerald-700 dark:text-emerald-300'
+                                : 'bg-amber-500/10 border-amber-500/20 text-amber-700 dark:text-amber-300'
+                            }`}
+                          >
+                            <span
+                              className={`size-1.5 rounded-full ${
+                                connected ? 'bg-emerald-500 animate-pulse' : 'bg-amber-500'
+                              }`}
+                            />
+                            <span>
+                              {connected
+                                ? L('Online (Active Duty)', 'ड्यूटीमा सक्रिय')
+                                : t('Reconnecting…')}
+                            </span>
                           </span>
                         </div>
                       </div>

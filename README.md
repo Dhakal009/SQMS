@@ -160,7 +160,7 @@ npm run seed
   - **Departments**: `citizenship` (Counters 1–3, Room 102) and `nid` (Counters 4–5, Room 104).
   - **Requirements**: 7 bilingual checklists (`bydescent`, `naturalized`, `marriage`, `nrn`, `honorary`, `duplicate`, `nid`).
   - **User**: Default `SUPERVISOR` (`username: admin`, password from `SEED_OFFICER_PASSWORD` or `admin`).
-  - **Announcements, Inquiries & Audit Logs**: Initial sample records for immediate testing.
+  - **Tokens, Announcements, Inquiries & Audit Logs**: Initial sample daily `Token` records (for live analytics), announcements, inquiries, and audit log entries for immediate testing.
 
 ---
 
@@ -214,7 +214,8 @@ SQMS/
         ├── main.jsx                      # React DOM entry point with Context providers
         ├── index.css                     # Tailwind CSS v4 + daisyUI + accessibility CSS classes
         ├── assets/
-        │   └── emblem.js                 # Government of Nepal emblem & service category metadata
+        │   ├── emblem.js                 # Government of Nepal emblem & service category metadata
+        │   └── officeInfo.js             # Shared DAO Kathmandu office hours, helpline & rooms
         ├── context/
         │   ├── AuthContext.jsx           # JWT token, officer profile & active division state
         │   ├── LanguageContext.jsx       # EN/NE dictionary & Devanagari numeral helpers
@@ -265,25 +266,27 @@ Base URL: `/api` · Protected routes require `Authorization: Bearer <token>`.
 | `POST` | `/api/tokens/recall` | JWT | Re-emits `queue:token_called` (`recall: true`) for the current serving token |
 | `POST` | `/api/tokens/complete` | JWT | Marks current serving token as `COMPLETED` |
 | `POST` | `/api/tokens/skip` | JWT | Marks current serving token as `SKIPPED` (no-show) |
-| `POST` | `/api/tokens/override` | JWT | Manually overrides `serving`, `latest`, and `crowdLevel` |
+| `POST` | `/api/tokens/override` | JWT | Manually overrides `serving`, `latest`, and `crowdLevel` (supports `crowdLevel: "auto"` to restore automatic mode) |
 
 </details>
 
 <details>
-<summary><strong>Citizen Charter, Inquiries, Notices &amp; Analytics (11 endpoints)</strong></summary>
+<summary><strong>Citizen Charter, Inquiries, Notices &amp; Analytics (13 endpoints)</strong></summary>
 
 | Method | Endpoint | Auth | Description |
 |---|---|---|---|
 | `GET` | `/api/requirements` | Public | Lists all document checklists (optional `?department=citizenship\|nid`) |
 | `GET` | `/api/requirements/:category` | Public | Gets checklist for a specific `categoryKey` |
-| `PUT` | `/api/requirements/:category` | JWT | Updates `documents`, `feeNpr`, and `turnaroundTimeSla` |
-| `GET` | `/api/queries` | Public | Lists up to 50 recent inquiries (supports `?department=` & `?status=`) |
+| `PUT` | `/api/requirements/:category` | JWT (`SUPERVISOR`) | Updates `documents`, `feeNpr`, and `turnaroundTimeSla` |
+| `GET` | `/api/queries/public` | Public | Lists sanitized `public_form` inquiries (omits `ai_chat` and `contactNumber`) |
+| `GET` | `/api/queries/track/:ticketId` | Public | Looks up an inquiry ticket by ID (omits `contactNumber`) |
+| `GET` | `/api/queries` | JWT | Officer inbox across all channels (`public_form` & `ai_chat`, division-scoped for non-supervisors) |
 | `POST` | `/api/queries` | Public | Creates a citizen inquiry or AI chatbot escalation (`DAO-XXXX` ticket ID) |
 | `PUT` | `/api/queries/:ticketId/reply` | JWT | Saves officer reply and marks inquiry `ANSWERED` |
 | `GET` | `/api/announcements` | Public | Lists active announcements (optional `?department=`) |
-| `POST` | `/api/announcements` | JWT | Publishes a new bilingual announcement |
+| `POST` | `/api/announcements` | JWT | Publishes a new bilingual announcement (`targetDepartment: "all"` requires `SUPERVISOR`) |
 | `DELETE` | `/api/announcements/:id` | JWT | Deletes an announcement |
-| `GET` | `/api/statistics/analytics` | JWT | Returns daily throughput, wait/service times, hourly volume & counter efficiency |
+| `GET` | `/api/statistics/analytics` | JWT | Returns live MongoDB-aggregated daily throughput, wait/service times, hourly volume & counter efficiency |
 | `GET` | `/api/audit-logs` | JWT | Returns the latest 35 timestamped audit log entries |
 
 </details>
@@ -292,21 +295,21 @@ Base URL: `/api` · Protected routes require `Authorization: Bearer <token>`.
 
 ## ⚡ Socket.io Real-Time Events
 
-On connection, clients emit `join:department` for `'citizenship'`, `'nid'`, and `'admin_global'`.
+On connection, public clients emit `join:department` for `'citizenship'` and `'nid'`. Authenticated officers pass their JWT in `socket.handshake.auth.token` and join `'admin_global'` for privileged events (`audit:new`, `ai_chat` inquiries).
 
 <details>
 <summary><strong>Click to expand all 8 broadcast events</strong></summary>
 
-| Event | Triggered By | Payload |
+| Event | Target Rooms | Payload |
 |---|---|---|
-| `queue:telemetry_updated` | Token issue, call-next, override, counter/settings update | Formatted `Department` object |
-| `queue:token_called` | `POST /api/tokens/call-next`, `POST /api/tokens/recall` | `{ department, tokenString, tokenStringNe, counterNumber, roomNumber, recall? }` |
-| `requirement:updated` | `PUT /api/requirements/:category` | Updated `Requirement` document |
-| `announcement:new` | `POST /api/announcements` | New `Announcement` document |
-| `announcement:deleted` | `DELETE /api/announcements/:id` | `{ id }` |
-| `inquiry:new` | `POST /api/queries` | New `Inquiry` document |
-| `inquiry:updated` | `PUT /api/queries/:ticketId/reply` | Updated `Inquiry` document |
-| `audit:new` | Queue actions, counter updates, token issues | New `AuditLog` document |
+| `queue:telemetry_updated` | `departmentCode`, `admin_global` | Formatted `Department` object |
+| `queue:token_called` | `departmentCode`, `admin_global` | `{ department, tokenString, tokenStringNe, counterNumber, roomNumber, recall? }` |
+| `requirement:updated` | `departmentCode`, `admin_global` | Updated `Requirement` document |
+| `announcement:new` | `targetDepartment` (or both depts), `admin_global` | New `Announcement` document |
+| `announcement:deleted` | `targetDepartment` (or both depts), `admin_global` | `{ id }` |
+| `inquiry:new` | `admin_global` (+ `departmentCode` sanitized for `public_form`) | New `Inquiry` document |
+| `inquiry:updated` | `admin_global` (+ `departmentCode` sanitized for `public_form`) | Updated `Inquiry` document |
+| `audit:new` | `admin_global` only | New `AuditLog` document |
 
 </details>
 

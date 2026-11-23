@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { api } from '../../services/api.js';
 import { useLanguage } from '../../context/LanguageContext.jsx';
+import { OFFICE_INFO } from '../../assets/officeInfo.js';
 
 function HeadsetBotIcon() {
   return (
@@ -42,12 +43,12 @@ function escapeHtml(s) {
 
 export default function AIChatbotModal({
   service,
+  activeDept,
   checklists,
   activeChecklistKey,
-  setInquiries,
   externalVoiceMessage
 }) {
-  const { t, L, isNe } = useLanguage();
+  const { t, L, isNe, num, tok, pick } = useLanguage();
   const [chatOpen, setChatOpen] = useState(false);
   const [chatPingHidden, setChatPingHidden] = useState(false);
   const [chatInput, setChatInput] = useState('');
@@ -92,18 +93,21 @@ export default function AIChatbotModal({
     if (!item) return getGreeting();
     const title = isNe ? item.categoryTitle?.ne || item.categoryTitle?.en : item.categoryTitle?.en;
     const docs = item.documents || [];
+    const fee = Number(item.feeNpr || 0);
+    const feeStr = fee === 0 ? L('Free (NPR 0)', 'निःशुल्क (रु. ०)') : L(`NPR ${fee}`, `रु. ${num(fee)}`);
+    const slaStr = item.turnaroundTimeSla || '—';
     const listItems = docs
       .map((d) => `<li class="mb-0.5 text-[12.5px]">${escapeHtml(isNe ? d.ne || d.en : d.en)}</li>`)
       .join('');
-    return `<strong>${L('Documents for ', 'कागजात — ')}${escapeHtml(title)}:</strong><ul class="list-disc pl-4 mt-1 mb-0.5">${listItems}</ul>`;
+    return `<strong>${L('Documents for ', 'कागजात — ')}${escapeHtml(title)}:</strong><ul class="list-disc pl-4 mt-1 mb-1">${listItems}</ul><div class="text-[11.5px] opacity-80">${L('Fee:', 'शुल्क:')} <strong>${escapeHtml(feeStr)}</strong> · ${L('SLA:', 'समय:')} <strong>${escapeHtml(slaStr)}</strong></div>`;
   };
 
-  const getForwardedReply = () =>
+  const getForwardedReply = (ticketId) =>
     L(
-      "I'm not sure about that one. I've forwarded your question to the information desk — they'll reply within a working day." +
-        '<span class="block mt-1.5 pt-1.5 border-t border-dashed border-slate-300 dark:border-slate-700 text-[11.5px] text-slate-500 italic">↪ Sent to <strong class="text-[#1a56db] not-italic font-bold">Admin Portal → Citizen Queries</strong></span>',
-      'यो प्रश्नको उत्तर मसँग छैन। मैले तपाईंको प्रश्न सूचना डेस्कमा पठाएको छु — उहाँहरूले एक कार्यदिनभित्र जवाफ दिनुहुनेछ।' +
-        '<span class="block mt-1.5 pt-1.5 border-t border-dashed border-slate-300 dark:border-slate-700 text-[11.5px] text-slate-500 italic">↪ <strong class="text-[#1a56db] not-italic font-bold">प्रशासक पोर्टल → नागरिक प्रश्नहरू</strong>मा पठाइयो</span>'
+      `I've forwarded your question to the Information Officer. Your tracking ticket is <strong>${escapeHtml(ticketId)}</strong> — an officer will respond shortly.` +
+        `<span class="block mt-1.5 pt-1.5 border-t border-dashed border-slate-300 dark:border-slate-700 text-[11.5px] text-slate-500">↪ Forwarded to the Information Officer · Ticket <strong>${escapeHtml(ticketId)}</strong></span>`,
+      `मैले तपाईंको प्रश्न सूचना अधिकृतकहाँ पठाएको छु। तपाईंको ट्र्याकिङ टिकट <strong>${escapeHtml(ticketId)}</strong> हो — छिट्टै जवाफ प्राप्त हुनेछ।` +
+        `<span class="block mt-1.5 pt-1.5 border-t border-dashed border-slate-300 dark:border-slate-700 text-[11.5px] text-slate-500">↪ सूचना अधिकृतकहाँ पठाइयो · टिकट <strong>${escapeHtml(ticketId)}</strong></span>`
     );
 
   const getBotReply = (text) => {
@@ -122,28 +126,66 @@ export default function AIChatbotModal({
         matched: true
       };
     }
-    if (/(document|documents|kagajat|papers?|require|requirement|what.*need|कागजात|चाहिन्छ)/i.test(text)) {
+
+    // 1. Specific counter room / desk location queries (must precede generic /nid/ and /where/)
+    if (/(counter|room|desk|floor|काउन्टर|कोठा|डेस्क)/i.test(text) || /where.*(citizenship|nid|counter)/i.test(text)) {
+      const openCounters = activeDept?.openCounters ?? (activeDept?.counters || []).filter((c) => c.status === 'OPEN').length;
+      const serviceLabel = service === 'nid' ? L('NID', 'एनआईडी') : L('Citizenship', 'नागरिकता');
+      const liveNote = activeDept
+        ? L(
+            `<br>Currently <strong>${openCounters}</strong> ${serviceLabel} counter(s) are open.`,
+            `<br>हाल <strong>${num(openCounters)}</strong> ${serviceLabel} काउन्टर खुला छन्।`
+          )
+        : '';
       return {
-        html:
-          docsHtmlFor(activeChecklistKey) +
-          L('<br>Bring originals plus one photocopy set.', '<br>मूल र एक फोटोकपी सेट ल्याउनुहोस्।'),
+        html: L(
+          `<strong>Service Counter Locations:</strong><br>• ${OFFICE_INFO.rooms.citizenshipEn}<br>• ${OFFICE_INFO.rooms.nidEn}${liveNote}`,
+          `<strong>सेवा काउन्टर स्थानहरू:</strong><br>• ${OFFICE_INFO.rooms.citizenshipNe}<br>• ${OFFICE_INFO.rooms.nidNe}${liveNote}`
+        ),
         matched: true
       };
     }
-    if (/(by descent|lineage|father|mother|parent|वंशज)/i.test(text)) {
-      return { html: docsHtmlFor('bydescent'), matched: true };
+
+    // 2. Processing duration / SLA queries (must precede generic /nid/)
+    if (/(how long|processing|duration|turnaround|sla|कति दिन|समय लाग्छ|लाग्ने समय)/i.test(text)) {
+      const activeItem = checklists[activeChecklistKey];
+      const activeTitle = pick(activeItem?.categoryTitle) || activeChecklistKey;
+      const activeSla = activeItem?.turnaroundTimeSla || 'Same Day';
+      const nidSla = checklists.nid?.turnaroundTimeSla || 'Biometrics: 15 mins';
+      return {
+        html: L(
+          `Expected turnaround for <strong>${escapeHtml(activeTitle)}</strong>: <strong>${escapeHtml(activeSla)}</strong>.<br>NID biometric enrolment typically takes <strong>${escapeHtml(nidSla)}</strong> once documents are verified.`,
+          `<strong>${escapeHtml(activeTitle)}</strong> को अनुमानित सेवा अवधि: <strong>${escapeHtml(activeSla)}</strong>।<br>कागजात रुजु भएपछि एनआईडी बायोमेट्रिक दर्तामा करिब <strong>${escapeHtml(nidSla)}</strong> लाग्छ।`
+        ),
+        matched: true
+      };
     }
-    if (/(naturaliz|angikrit|अङ्गीकृत)/i.test(text)) {
-      return { html: docsHtmlFor('naturalized'), matched: true };
+
+    // 3. Fee queries using live charter feeNpr
+    if (/(fee|cost|price|charge|npr|rs\.?|शुल्क|खर्च|दस्तुर)/i.test(text)) {
+      const activeItem = checklists[activeChecklistKey];
+      const activeTitle = pick(activeItem?.categoryTitle) || activeChecklistKey;
+      const feeNpr = Number(activeItem?.feeNpr ?? 0);
+      const activeFeeText =
+        feeNpr === 0 ? L('Free (NPR 0)', 'निःशुल्क (रु. ०)') : L(`NPR ${feeNpr}`, `रु. ${num(feeNpr)}`);
+      const dupFee = checklists.duplicate?.feeNpr ?? 100;
+      const natFee = checklists.naturalized?.feeNpr ?? 500;
+      const nrnFee = checklists.nrn?.feeNpr ?? 2500;
+
+      return {
+        html: L(
+          `Official fee for <strong>${escapeHtml(activeTitle)}</strong>: <strong>${escapeHtml(activeFeeText)}</strong>.<br>` +
+            `<span class="text-[11.5px] opacity-85">Other categories: By Descent &amp; NID — Free (NPR 0) · Duplicate — NPR ${dupFee} · Naturalized — NPR ${natFee} · NRN — NPR ${nrnFee}. Helpline: ${OFFICE_INFO.phones.displayEn}.</span>`,
+          `<strong>${escapeHtml(activeTitle)}</strong> को आधिकारिक शुल्क: <strong>${escapeHtml(activeFeeText)}</strong>।<br>` +
+            `<span class="text-[11.5px] opacity-85">अन्य श्रेणी: वंशज र एनआईडी — निःशुल्क (रु. ०) · प्रतिलिपि — रु. ${num(dupFee)} · अङ्गीकृत — रु. ${num(natFee)} · गैरआवासीय — रु. ${num(nrnFee)}। हेल्पलाइन: ${OFFICE_INFO.phones.displayNe}।</span>`
+        ),
+        matched: true
+      };
     }
+
+    // 4. Specific Citizenship categories BEFORE generic /document/ or /nid/
     if (/(marriage|married|bihey|bibaha|spouse|विवाह|श्रीमान|श्रीमती)/i.test(text)) {
       return { html: docsHtmlFor('marriage'), matched: true };
-    }
-    if (/(nrn|non.?resident|गैरआवासीय)/i.test(text)) {
-      return { html: docsHtmlFor('nrn'), matched: true };
-    }
-    if (/(honorary|manartha|मानार्थ)/i.test(text)) {
-      return { html: docsHtmlFor('honorary'), matched: true };
     }
     if (/(lost|duplicate|damage|khoj|haray|हराएको|प्रतिलिपि)/i.test(text)) {
       return {
@@ -156,19 +198,50 @@ export default function AIChatbotModal({
         matched: true
       };
     }
-    if (/(nid|national id|identity card|biometric|एनआईडी|परिचयपत्र)/i.test(text)) {
+    if (/(by descent|lineage|father|mother|parent|वंशज)/i.test(text)) {
+      return { html: docsHtmlFor('bydescent'), matched: true };
+    }
+    if (/(naturaliz|angikrit|अङ्गीकृत)/i.test(text)) {
+      return { html: docsHtmlFor('naturalized'), matched: true };
+    }
+    if (/(nrn|non.?resident|गैरआवासीय)/i.test(text)) {
+      return { html: docsHtmlFor('nrn'), matched: true };
+    }
+    if (/(honorary|manartha|मानार्थ)/i.test(text)) {
+      return { html: docsHtmlFor('honorary'), matched: true };
+    }
+
+    // 5. Office hours & cutoff timings
+    if (/(hour|time|open|close|timing|schedule|friday|समय|खुल्ने|बन्द|शुक्रबार)/i.test(text)) {
       return {
-        html:
-          docsHtmlFor('nid') +
-          L(
-            '<br>NID enrolment closes at <strong>3:00 PM</strong>.',
-            '<br>एनआईडी दर्ता <strong>३:०० बजे</strong> बन्द हुन्छ।'
-          ),
+        html: L(
+          `Office hours: <strong>${OFFICE_INFO.hours.mainEn}</strong> (Sun–Thu) and <strong>10:00 AM – ${OFFICE_INFO.hours.fridayCutoffEn}</strong> (Fri). NID enrolment closes at <strong>${OFFICE_INFO.hours.nidCutoffEn}</strong>.`,
+          `कार्यालय समय: <strong>${OFFICE_INFO.hours.mainNe}</strong> (आइत–बिही) र <strong>बिहान १०:०० – ${OFFICE_INFO.hours.fridayCutoffNe}</strong> (शुक्रबार)। एनआईडी दर्ता <strong>${OFFICE_INFO.hours.nidCutoffNe}</strong> बन्द हुन्छ।`
+        ),
         matched: true
       };
     }
-    if (/(token|queue|line|wait|serial|टोकन|लाइन|प्रतीक्षा)/i.test(text)) {
+
+    // 6. Live token & queue telemetry
+    if (/(token|queue|line|wait|serial|serving|टोकन|लाइन|प्रतीक्षा)/i.test(text)) {
       const label = service === 'nid' ? L('NID', 'एनआईडी') : L('Citizenship', 'नागरिकता');
+      if (activeDept) {
+        const servingStr = escapeHtml(tok(activeDept.serving));
+        const latestStr = escapeHtml(tok(activeDept.latest));
+        const waitingNum = num(activeDept.waiting ?? 0);
+        const openCounters = activeDept.openCounters ?? (activeDept.counters || []).filter((c) => c.status === 'OPEN').length;
+        const etaStr =
+          activeDept.estimatedWaitMinutes == null
+            ? L('Paused (counters closed)', 'स्थगित (काउन्टर बन्द)')
+            : L(`${activeDept.estimatedWaitMinutes} mins`, `${num(activeDept.estimatedWaitMinutes)} मिनेट`);
+        return {
+          html: L(
+            `<strong>${label} Live Queue:</strong> Currently serving <strong>${servingStr}</strong> · Latest issued <strong>${latestStr}</strong> · Waiting: <strong>${waitingNum}</strong> · Open counters: <strong>${openCounters}</strong> · Est. wait: <strong>${etaStr}</strong>.<br>Walk-in tokens are issued on a first-come basis (no appointment required).`,
+            `<strong>${label} प्रत्यक्ष लाम:</strong> हाल सेवा <strong>${servingStr}</strong> · पछिल्लो जारी <strong>${latestStr}</strong> · प्रतीक्षामा: <strong>${waitingNum}</strong> · खुला काउन्टर: <strong>${num(openCounters)}</strong> · अनुमानित समय: <strong>${etaStr}</strong>।<br>टोकन पहिले आउनेलाई पहिले आधारमा जारी गरिन्छ।`
+          ),
+          matched: true
+        };
+      }
       return {
         html: L(
           `Tokens are issued on a walk-in basis — no appointment needed. The live numbers on this page are for the <strong>${label}</strong> queue.`,
@@ -177,6 +250,30 @@ export default function AIChatbotModal({
         matched: true
       };
     }
+
+    // 7. NID enrolment
+    if (/(nid|national id|identity card|biometric|एनआईडी|परिचयपत्र)/i.test(text)) {
+      return {
+        html:
+          docsHtmlFor('nid') +
+          L(
+            `<br>NID enrolment closes at <strong>${OFFICE_INFO.hours.nidCutoffEn}</strong> (${OFFICE_INFO.rooms.nidEn}).`,
+            `<br>एनआईडी दर्ता <strong>${OFFICE_INFO.hours.nidCutoffNe}</strong> बन्द हुन्छ (${OFFICE_INFO.rooms.nidNe})।`
+          ),
+        matched: true
+      };
+    }
+
+    // 8. Generic documents fallback (uses active category selected on page)
+    if (/(document|documents|kagajat|papers?|require|requirement|what.*need|कागजात|चाहिन्छ)/i.test(text)) {
+      return {
+        html:
+          docsHtmlFor(activeChecklistKey) +
+          L('<br>Bring originals plus one photocopy set.', '<br>मूल र एक फोटोकपी सेट ल्याउनुहोस्।'),
+        matched: true
+      };
+    }
+
     if (/(appointment|book|reserve|अपोइन्टमेन्ट)/i.test(text)) {
       return {
         html: L(
@@ -186,20 +283,11 @@ export default function AIChatbotModal({
         matched: true
       };
     }
-    if (/(hour|time|open|close|timing|समय|खुल्ने|बन्द)/i.test(text)) {
-      return {
-        html: L(
-          'Office hours: <strong>9:00 AM – 5:00 PM, Sunday to Friday</strong>. NID enrolment closes at <strong>3:00 PM</strong>.',
-          'कार्यालय समय: <strong>बिहान ९:०० – साँझ ५:००, आइतबार–शुक्रबार</strong>। एनआईडी दर्ता <strong>३:०० बजे</strong> बन्द हुन्छ।'
-        ),
-        matched: true
-      };
-    }
     if (/(where|location|address|thau|map|कहाँ|ठेगाना)/i.test(text)) {
       return {
         html: L(
-          'District Administration Office, Kathmandu — <strong>Babarmahal, Kathmandu</strong>.',
-          'जिल्ला प्रशासन कार्यालय, काठमाडौं — <strong>बबरमहल, काठमाडौं</strong>।'
+          `${OFFICE_INFO.officeName.en} — <strong>${OFFICE_INFO.address.en}</strong>.`,
+          `${OFFICE_INFO.officeName.ne} — <strong>${OFFICE_INFO.address.ne}</strong>।`
         ),
         matched: true
       };
@@ -207,26 +295,8 @@ export default function AIChatbotModal({
     if (/(phone|contact|call|number|helpline|फोन|सम्पर्क)/i.test(text)) {
       return {
         html: L(
-          'Citizenship record enquiries: <strong>015971880</strong>.',
-          'नागरिकता अभिलेख सोधपुछ: <strong>०१५९७१८८०</strong>।'
-        ),
-        matched: true
-      };
-    }
-    if (/(fee|cost|price|charge|शुल्क|खर्च)/i.test(text)) {
-      return {
-        html: L(
-          'Government service fees apply. Call <strong>015971880</strong> for the current rate.',
-          'सरकारी सेवा शुल्क लागू हुन्छ। वर्तमान दरका लागि <strong>०१५९७१८८०</strong> मा फोन गर्नुहोस्।'
-        ),
-        matched: true
-      };
-    }
-    if (/(how long|processing|duration|कति दिन|समय लाग्छ)/i.test(text)) {
-      return {
-        html: L(
-          'With complete documents, citizenship is usually same-day or 1–2 working days.',
-          'पूरा कागजात भएमा नागरिकता सामान्यतया सोही दिन वा १–२ कार्यदिनमा जारी हुन्छ।'
+          `Enquiry helpline: <strong>${OFFICE_INFO.phones.displayEn}</strong>.`,
+          `सोधपुछ हेल्पलाइन: <strong>${OFFICE_INFO.phones.displayNe}</strong>।`
         ),
         matched: true
       };
@@ -268,7 +338,7 @@ export default function AIChatbotModal({
       };
     }
 
-    return { html: getForwardedReply(), matched: false };
+    return { html: '', matched: false };
   };
 
   const toggleChat = () => {
@@ -329,13 +399,12 @@ export default function AIChatbotModal({
         departmentCode: service,
         category: activeChecklistKey
       });
-      setInquiries((prev) => [created, ...prev]);
       setMessages((prev) => [
         ...prev.map((m) => (m.id === msgId ? { ...m, forwardState: 'sent' } : m)),
         {
           id: 'b-' + Date.now(),
           who: 'bot',
-          html: getForwardedReply()
+          html: getForwardedReply(created.ticketId)
         }
       ]);
     } catch {

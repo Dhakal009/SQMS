@@ -1,6 +1,8 @@
 import React from 'react';
-import { Monitor, TicketCheck, Hash, Clock, Megaphone, MonitorCheck } from 'lucide-react';
+import { Monitor, TicketCheck, Hash, Clock, Megaphone, MonitorCheck, AlertCircle, Users } from 'lucide-react';
 import { useLanguage } from '../../context/LanguageContext.jsx';
+import { useSocketContext } from '../../context/SocketContext.jsx';
+import AudioChime from '../common/AudioChime.jsx';
 import CrowdAdvisoryGauge from './CrowdAdvisoryGauge.jsx';
 
 export default function LiveQueueCard({
@@ -8,15 +10,19 @@ export default function LiveQueueCard({
   activeDept,
   activeChecklist,
   pulseServing,
-  noticeMessage
+  noticeMessage,
+  loading = false,
+  error = ''
 }) {
   const { t, L, tok, num, pick, isNe } = useLanguage();
+  const { connected } = useSocketContext();
 
-  const servingToken = activeDept?.serving || (service === 'nid' ? 'N-042' : 'C-118');
-  const latestToken = activeDept?.latest || (service === 'nid' ? 'N-050' : 'C-125');
-  const waitingCount = activeDept?.waiting ?? 7;
-  const waitMins = activeDept?.estimatedWaitMinutes ?? 14;
-  const crowdLevel = activeDept?.crowdLevel || 'high';
+  const servingToken = activeDept?.serving || null;
+  const latestToken = activeDept?.latest || null;
+  const waitingCount = activeDept?.waiting ?? null;
+  const waitMins = activeDept ? activeDept.estimatedWaitMinutes : undefined;
+  const crowdLevel = activeDept?.crowdLevel || null;
+  const rate = activeDept?.estimatedWaitMinutesPerPerson || 4;
 
   const titleText =
     service === 'nid'
@@ -24,33 +30,53 @@ export default function LiveQueueCard({
       : `${L('Citizenship Service — ', 'नागरिकता सेवा — ')}${pick(activeChecklist?.categoryTitle) || t('By Descent')}${L(' — Live Status', ' — प्रत्यक्ष स्थिति')}`;
 
   const counters = activeDept?.counters || [];
-  const activeCounter = counters.find((c) => c.status === 'OPEN') || counters[0];
-  const counterLabel = activeCounter
+  const openCount = activeDept?.openCounters ?? counters.filter((c) => c.status === 'OPEN').length;
+  const activeCounter =
+    counters.find((c) => c.counterNumber === activeDept?.lastCalledCounter) ||
+    counters.find((c) => c.currentToken && servingToken && c.currentToken === servingToken) ||
+    counters.find((c) => c.status === 'OPEN') ||
+    counters[0];
+
+  const counterLabel = !activeDept
+    ? loading
+      ? L('Syncing counter telemetry…', 'काउन्टर विवरण लोड हुँदैछ…')
+      : '—'
+    : openCount === 0
+    ? L('All counters currently paused / closed', 'सबै काउन्टर हाल बन्द वा विश्राममा')
+    : activeCounter
     ? isNe
       ? `काउन्टर ${num(activeCounter.counterNumber)} · कोठा ${num(activeCounter.roomNumber)} (बोलाइँदै)`
       : `Counter ${activeCounter.counterNumber} · Room ${activeCounter.roomNumber} (Now Calling)`
-    : L('Counter 1 · Room 102 (Now Calling)', 'काउन्टर १ · कोठा १०२ (बोलाइँदै)');
-
-  const openCount = counters.filter((c) => c.status === 'OPEN').length;
+    : '—';
 
   return (
     <div className="space-y-5">
       {/* Main Live Queue Card */}
       <div id="queueCard" className="card bg-base-100 border border-base-300/80 rounded-2xl shadow-xs overflow-hidden">
         {/* Card Section Bar */}
-        <div className="bg-base-100 text-base-content border-b border-base-300/80 px-5 py-3.5 flex items-center justify-between gap-3">
+        <div className="bg-base-100 text-base-content border-b border-base-300/80 px-5 py-3.5 flex flex-wrap items-center justify-between gap-3">
           <div className="flex items-center gap-2.5 font-bold text-xs sm:text-sm">
             <Monitor className="size-4 text-primary shrink-0" />
             <span id="queueTitle">{titleText}</span>
           </div>
-          <div className="inline-flex items-center gap-2 text-xs font-semibold bg-base-200/60 border border-base-300/80 text-base-content/70 px-3 py-1 rounded-full">
-            <span className="inline-grid *:[grid-area:1/1]">
-              <span className="status status-success status-xs animate-ping"></span>
-              <span className="status status-success status-xs"></span>
-            </span>
-            <span>{t('MIS Real-Time Feed')}</span>
+          <div className="flex items-center gap-2.5">
+            <AudioChime />
+            <div className="inline-flex items-center gap-2 text-xs font-semibold bg-base-200/60 border border-base-300/80 text-base-content/70 px-3 py-1 rounded-full">
+              <span className="inline-grid *:[grid-area:1/1]">
+                <span className={`status ${connected ? 'status-success animate-ping' : 'status-warning'} status-xs`}></span>
+                <span className={`status ${connected ? 'status-success' : 'status-warning'} status-xs`}></span>
+              </span>
+              <span>{connected ? t('MIS Real-Time Feed') : t('Reconnecting…')}</span>
+            </div>
           </div>
         </div>
+
+        {!activeDept && !loading && error && (
+          <div className="mx-5 mt-4 alert alert-warning alert-soft rounded-xl text-xs font-medium py-2.5 px-3.5 flex items-center gap-2">
+            <AlertCircle className="size-4 shrink-0" />
+            <span>{L(`Live queue data unavailable: ${error}`, `प्रत्यक्ष लाइन विवरण उपलब्ध छैन: ${error}`)}</span>
+          </div>
+        )}
 
         {/* 4-Column Telemetry Grid */}
         <div className="p-5 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-5">
@@ -64,15 +90,25 @@ export default function LiveQueueCard({
                 <TicketCheck className="size-4" />
               </span>
             </div>
-            <div
-              id="servingNum"
-              key={servingToken}
-              className={`text-3xl sm:text-4xl font-extrabold text-primary my-2.5 tabular-nums transition-transform duration-200 ${
-                pulseServing ? 'animate-token-pop text-secondary' : 'animate-pop-in'
-              }`}
-            >
-              {tok(servingToken)}
-            </div>
+            {!activeDept ? (
+              loading ? (
+                <div className="skeleton h-9 w-24 rounded-lg my-2.5" />
+              ) : (
+                <div id="servingNum" className="text-3xl sm:text-4xl font-extrabold text-primary my-2.5 tabular-nums">
+                  —
+                </div>
+              )
+            ) : (
+              <div
+                id="servingNum"
+                key={servingToken}
+                className={`text-3xl sm:text-4xl font-extrabold text-primary my-2.5 tabular-nums transition-transform duration-200 ${
+                  pulseServing ? 'animate-token-pop text-secondary' : 'animate-pop-in'
+                }`}
+              >
+                {tok(servingToken)}
+              </div>
+            )}
             <div className="text-xs text-base-content/70 font-medium">{counterLabel}</div>
           </div>
 
@@ -86,11 +122,25 @@ export default function LiveQueueCard({
                 <Hash className="size-4" />
               </span>
             </div>
-            <div id="latestNum" key={latestToken} className="animate-pop-in text-3xl sm:text-4xl font-extrabold text-base-content my-2.5 tabular-nums">
-              {tok(latestToken)}
-            </div>
+            {!activeDept ? (
+              loading ? (
+                <div className="skeleton h-9 w-24 rounded-lg my-2.5" />
+              ) : (
+                <div id="latestNum" className="text-3xl sm:text-4xl font-extrabold text-base-content my-2.5 tabular-nums">
+                  —
+                </div>
+              )
+            ) : (
+              <div id="latestNum" key={latestToken} className="animate-pop-in text-3xl sm:text-4xl font-extrabold text-base-content my-2.5 tabular-nums">
+                {tok(latestToken)}
+              </div>
+            )}
             <div className="text-xs text-base-content/70 font-medium">
-              {isNe ? `${num(waitingCount)} जना सेवाग्राही लाममा` : `${waitingCount} waiting in queue`}
+              {waitingCount === null
+                ? '—'
+                : isNe
+                ? `${num(waitingCount)} जना सेवाग्राही लाममा`
+                : `${waitingCount} waiting in queue`}
             </div>
           </div>
 
@@ -104,16 +154,58 @@ export default function LiveQueueCard({
                 <Clock className="size-4" />
               </span>
             </div>
-            <div className="text-3xl sm:text-4xl font-extrabold text-base-content my-2.5 tabular-nums">
-              {isNe ? `${num(waitMins)} मि.` : `${waitMins}m`}
-            </div>
+            {!activeDept ? (
+              loading ? (
+                <div className="skeleton h-9 w-24 rounded-lg my-2.5" />
+              ) : (
+                <div className="text-3xl sm:text-4xl font-extrabold text-base-content my-2.5 tabular-nums">
+                  —
+                </div>
+              )
+            ) : waitMins === null ? (
+              <div className="text-2xl sm:text-3xl font-extrabold text-base-content/75 my-2.5">
+                {L('Paused', 'स्थगित')}
+              </div>
+            ) : (
+              <div className="text-3xl sm:text-4xl font-extrabold text-base-content my-2.5 tabular-nums">
+                {isNe ? `${num(waitMins)} मि.` : `${waitMins}m`}
+              </div>
+            )}
             <div className="text-xs text-base-content/70 font-medium">
-              {L('Approx. 12-15 mins per token', 'प्रति टोकन करिब १२-१५ मिनेट')}
+              {!activeDept
+                ? '—'
+                : waitMins === null
+                ? L('No open counters at the moment', 'हाल कुनै काउन्टर खुला छैन')
+                : L(
+                    `Approx. ${rate} mins per token · ${openCount} ${openCount === 1 ? 'counter' : 'counters'} open`,
+                    `प्रति टोकन करिब ${num(rate)} मिनेट · ${num(openCount)} काउन्टर खुला`
+                  )}
             </div>
           </div>
 
           {/* Crowd Advisory Gauge */}
-          <CrowdAdvisoryGauge crowdLevel={crowdLevel} />
+          {crowdLevel ? (
+            <CrowdAdvisoryGauge crowdLevel={crowdLevel} />
+          ) : (
+            <div className="sqms-card-interactive flex flex-col justify-between p-5 rounded-2xl bg-base-200/35 border border-base-300/80">
+              <div className="flex items-center justify-between gap-2">
+                <span className="text-xs font-bold uppercase text-base-content/60">
+                  {t('Crowd Level')}
+                </span>
+                <span className="size-8 rounded-lg bg-base-100 border border-base-300/80 text-base-content/65 flex items-center justify-center shrink-0">
+                  <Users className="size-4" />
+                </span>
+              </div>
+              {loading ? (
+                <div className="skeleton h-8 w-24 rounded-lg my-3" />
+              ) : (
+                <div className="my-3 text-2xl font-extrabold text-base-content/50">—</div>
+              )}
+              <div className="text-xs text-base-content/70 font-medium">
+                {loading ? L('Loading advisory…', 'विवरण लोड हुँदैछ…') : '—'}
+              </div>
+            </div>
+          )}
         </div>
       </div>
 
@@ -163,6 +255,11 @@ export default function LiveQueueCard({
                           · {isNe ? `कोठा ${num(c.roomNumber)}` : `Room ${c.roomNumber}`}
                         </span>
                       )}
+                      {c.isSeniorPriority && (
+                        <span className="badge badge-xs bg-amber-500/15 text-amber-800 dark:text-amber-300 border border-amber-500/30 font-semibold">
+                          {L('Priority', 'प्राथमिकता')}
+                        </span>
+                      )}
                     </div>
                     <div className="text-[11px] text-base-content/60 truncate pl-4">
                       {isNe ? c.functionNe || c.counterName : c.counterName}
@@ -183,7 +280,11 @@ export default function LiveQueueCard({
                         ? L('Break', 'विश्राम')
                         : !isOpen
                         ? L('Closed', 'बन्द')
-                        : tok(c.currentToken || servingToken)}
+                        : c.currentToken
+                        ? tok(c.currentToken)
+                        : servingToken
+                        ? tok(servingToken)
+                        : '—'}
                     </span>
                   </div>
                 </div>

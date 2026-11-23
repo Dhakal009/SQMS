@@ -9,6 +9,11 @@ const userSchema = new mongoose.Schema({
     ne: { type: String, default: 'खिमराज भुसाल' }
   },
   role: { type: String, enum: ['OFFICER', 'SUPERVISOR'], default: 'SUPERVISOR' },
+  employeeId: { type: String, default: '' },
+  designation: {
+    en: { type: String, default: '' },
+    ne: { type: String, default: '' }
+  },
   departments: { type: [String], default: ['citizenship', 'nid'] },
   desk: { type: Number, default: 1 },
   room: { type: String, default: '102' }

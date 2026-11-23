@@ -1,9 +1,10 @@
 import React, { useState, useEffect } from 'react';
-import { Save, Check, Loader2 } from 'lucide-react';
+import { Save, Check, Loader2, Sparkles } from 'lucide-react';
 import { api } from '../../services/api.js';
 import { useLanguage } from '../../context/LanguageContext.jsx';
 
 const CROWD_OPTIONS = [
+  { key: 'auto', en: 'Auto', ne: 'स्वचालित', activeCls: 'bg-primary hover:bg-primary/90 border-primary text-primary-content' },
   { key: 'low', en: 'Low', ne: 'कम', activeCls: 'bg-emerald-600 hover:bg-emerald-500 border-emerald-600 text-white' },
   { key: 'moderate', en: 'Moderate', ne: 'मध्यम', activeCls: 'bg-amber-500 hover:bg-amber-400 border-amber-500 text-amber-950' },
   { key: 'high', en: 'High', ne: 'उच्च', activeCls: 'bg-orange-600 hover:bg-orange-500 border-orange-600 text-white' },
@@ -25,9 +26,11 @@ export default function CrowdOverride({
 }) {
   const { t, L, tok } = useLanguage();
 
-  const [servingInput, setServingInput] = useState(activeDeptData?.serving || 'C-118');
-  const [latestInput, setLatestInput] = useState(activeDeptData?.latest || 'C-125');
-  const [crowdLevel, setCrowdLevel] = useState(activeDeptData?.crowdLevel || 'high');
+  const [servingInput, setServingInput] = useState(activeDeptData?.serving || '');
+  const [latestInput, setLatestInput] = useState(activeDeptData?.latest || '');
+  const [crowdMode, setCrowdMode] = useState(
+    activeDeptData?.isCrowdManualOverride ? activeDeptData.crowdLevel || 'high' : 'auto'
+  );
   const [saving, setSaving] = useState(false);
   const [saved, setSaved] = useState(false);
 
@@ -35,7 +38,9 @@ export default function CrowdOverride({
     if (activeDeptData) {
       setServingInput(activeDeptData.serving || '');
       setLatestInput(activeDeptData.latest || '');
-      setCrowdLevel(activeDeptData.crowdLevel || 'high');
+      setCrowdMode(
+        activeDeptData.isCrowdManualOverride ? activeDeptData.crowdLevel || 'high' : 'auto'
+      );
     }
   }, [activeDeptData]);
 
@@ -47,7 +52,8 @@ export default function CrowdOverride({
         departmentCode: department,
         serving: servingInput,
         latest: latestInput,
-        crowdLevel
+        crowdLevel: crowdMode,
+        isCrowdManualOverride: crowdMode !== 'auto'
       });
       if (res?.queue) onQueueUpdated(res.queue);
       setSaved(true);
@@ -76,6 +82,7 @@ export default function CrowdOverride({
             type="text"
             value={tok(servingInput)}
             onChange={(e) => setServingInput(fromNeToken(e.target.value))}
+            placeholder="—"
             className="input input-sm h-9 w-full bg-base-100 border-base-300 rounded-xl font-bold text-sm tabular-nums focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/15 transition-all"
           />
         </div>
@@ -87,23 +94,34 @@ export default function CrowdOverride({
             type="text"
             value={tok(latestInput)}
             onChange={(e) => setLatestInput(fromNeToken(e.target.value))}
+            placeholder="—"
             className="input input-sm h-9 w-full bg-base-100 border-base-300 rounded-xl font-bold text-sm tabular-nums focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/15 transition-all"
           />
         </div>
       </div>
 
       <div>
-        <label className="block text-[11px] font-bold uppercase tracking-wide text-base-content/65 mb-1">
-          {t('Office Crowd Advisory Level')}
-        </label>
-        <div className="grid grid-cols-2 xl:grid-cols-4 gap-2">
+        <div className="flex items-center justify-between mb-1">
+          <label className="block text-[11px] font-bold uppercase tracking-wide text-base-content/65">
+            {t('Office Crowd Advisory Level')}
+          </label>
+          <span className="inline-flex items-center gap-1 text-[10.5px] font-semibold text-base-content/60">
+            <Sparkles className="size-3 text-primary" />
+            <span>
+              {crowdMode === 'auto'
+                ? L('Automatic (from queue)', 'स्वचालित (लाम अनुसार)')
+                : L('Manual override', 'म्यानुअल')}
+            </span>
+          </span>
+        </div>
+        <div className="grid grid-cols-2 sm:grid-cols-5 gap-2">
           {CROWD_OPTIONS.map((opt) => (
             <button
               key={opt.key}
               type="button"
-              onClick={() => setCrowdLevel(opt.key)}
+              onClick={() => setCrowdMode(opt.key)}
               className={`btn h-8.5 rounded-xl font-semibold text-xs whitespace-nowrap active:scale-95 transition-all duration-150 ${
-                crowdLevel === opt.key
+                crowdMode === opt.key
                   ? `${opt.activeCls} shadow-sm`
                   : 'bg-base-100 hover:bg-base-200 border border-base-300 text-base-content/80'
               }`}
@@ -117,7 +135,7 @@ export default function CrowdOverride({
       <div className="flex items-center gap-3 pt-0.5">
         <button
           type="button"
-          disabled={saving}
+          disabled={saving || !activeDeptData}
           onClick={handleSaveManual}
           className="btn h-9 btn-primary rounded-xl font-semibold text-xs gap-2 shadow-sm"
         >

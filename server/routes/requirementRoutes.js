@@ -1,7 +1,7 @@
 const express = require('express');
 const Requirement = require('../models/Requirement');
 const AuditLog = require('../models/AuditLog');
-const { protect } = require('../middleware/auth');
+const { protect, requireRole } = require('../middleware/auth');
 
 const router = express.Router();
 
@@ -28,7 +28,7 @@ router.get('/:category', async (req, res) => {
 });
 
 // PUT /api/requirements/:category - Update Citizen Charter document checklist, fee & SLA
-router.put('/:category', protect, async (req, res) => {
+router.put('/:category', protect, requireRole('SUPERVISOR'), async (req, res) => {
   try {
     const reqDoc = await Requirement.findOne({ categoryKey: req.params.category });
     if (!reqDoc) return res.status(404).json({ error: 'Checklist not found' });
@@ -45,17 +45,21 @@ router.put('/:category', protect, async (req, res) => {
 
     await reqDoc.save();
 
-    const io = req.app.get('io');
-    if (io) io.emit('requirement:updated', reqDoc);
-
-    await AuditLog.create({
+    const log = await AuditLog.create({
       departmentCode: reqDoc.departmentCode,
-      counterNumber: reqDoc.departmentCode === 'nid' ? 4 : 1,
-      officerName: req.user?.name?.en || 'K. Bhusal',
-      action: 'MANUAL_OVERRIDE',
+      counterNumber: req.user?.desk || (reqDoc.departmentCode === 'nid' ? 4 : 1),
+      performedBy: req.user?.id,
+      officerName: req.user?.name?.en || req.user?.username || 'Supervisor',
+      action: 'REQUIREMENT_UPDATE',
       details: `Updated Citizen Charter: ${reqDoc.categoryTitle.en}`,
       detailsNe: `नागरिक बडापत्र अद्यावधिक: ${reqDoc.categoryTitle.ne}`
     });
+
+    const io = req.app.get('io');
+    if (io) {
+      io.to(reqDoc.departmentCode).to('admin_global').emit('requirement:updated', reqDoc);
+      io.to('admin_global').emit('audit:new', log);
+    }
 
     res.json(reqDoc);
   } catch (err) {

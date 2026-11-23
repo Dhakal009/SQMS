@@ -2,7 +2,7 @@ const mongoose = require('mongoose');
 
 // 4.5 Announcements & Circulars Schema
 const announcementSchema = new mongoose.Schema({
-  dispatchNo: { type: String, default: 'च.नं. २०८३/८४-१४२' },
+  dispatchNo: { type: String, default: '' },
   title: {
     en: { type: String, required: true },
     ne: { type: String, required: true }
