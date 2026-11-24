@@ -285,7 +285,7 @@ export default function A11yDrawer({ onVoiceQuery }) {
 
   return (
     <>
-      {/* Hidden SVG Daltonization filters for color vision deficiency contrast enhancement */}
+      {/* Hidden SVG color-vision filters */}
       <svg
         aria-hidden="true"
         style={{ position: 'absolute', width: 0, height: 0, pointerEvents: 'none' }}
@@ -636,7 +636,7 @@ export default function A11yDrawer({ onVoiceQuery }) {
                   <div className="mt-2 p-3 rounded-md bg-[#eef2f8] dark:bg-[#1c2438] text-[12px] leading-relaxed text-[#334155] dark:text-[#cbd5e1] border border-[#d6deeb] dark:border-[#2a3244]">
                     {isNe
                       ? 'यी डाल्टोनाइजेसन फिल्टरहरूले रातो (प्रोटानोपिया), हरियो (ड्युटेरोनोपिया) र नीलो (ट्रिटानोपिया) च्यानलहरूको कन्ट्रास्ट पुनःवितरण गरी रङ-आधारित लाम स्थिति छुट्याउन सजिलो बनाउँछन्।'
-                      : 'These Daltonization filters redistribute red (Protanopia), green (Deuteranopia), and blue (Tritanopia) channel contrast so color-coded queue statuses remain easier to distinguish.'}
+                      : 'These color-vision filters change the visual rendering of red, green, or blue channels. Queue statuses also use text and icons, not color alone.'}
                   </div>
                 )}
               </section>
@@ -657,7 +657,7 @@ export default function A11yDrawer({ onVoiceQuery }) {
                   />
                   {isNe
                     ? 'कम ब्यान्डविथ मोडमा बाह्य तस्बिरहरू लोड गरिँदैनन् र डेटा खपत घटाउन एनिमेसन तथा सजावटी प्रभावहरू बन्द हुन्छन्।'
-                    : 'Low bandwidth mode skips loading external images and disables animations and visual effects to reduce data usage.'}
+                    : 'Low bandwidth mode hides media and disables animations and visual effects. Files already requested by the browser are not cancelled.'}
                 </p>
                 <div className="grid grid-cols-2 gap-2.5">
                   <button
