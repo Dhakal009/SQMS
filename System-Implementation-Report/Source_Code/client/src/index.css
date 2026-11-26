@@ -1,0 +1,251 @@
+@import "tailwindcss";
+@plugin "daisyui" {
+  themes: light --default, dark --prefersdark;
+  exclude: rootscrollgutter;
+}
+@plugin "daisyui/theme" {
+  name: "light";
+  default: true;
+  --color-primary: #1e3a8a;
+  --color-primary-content: #ffffff;
+  --color-secondary: #2563eb;
+  --color-secondary-content: #ffffff;
+  --color-accent: #b91c1c;
+  --color-accent-content: #ffffff;
+  --color-neutral: #334155;
+  --color-neutral-content: #ffffff;
+  --color-base-100: #ffffff;
+  --color-base-200: #f4f6fa;
+  --color-base-300: #e2e8f0;
+  --color-base-content: #0f172a;
+  --color-info: #0284c7;
+  --color-info-content: #ffffff;
+  --color-success: #15803d;
+  --color-success-content: #ffffff;
+  --color-warning: #f59e0b;
+  --color-warning-content: #422006;
+  --color-error: #dc2626;
+  --color-error-content: #ffffff;
+}
+@plugin "daisyui/theme" {
+  name: "dark";
+  prefersdark: true;
+  --color-primary: #3b82f6;
+  --color-primary-content: #ffffff;
+  --color-secondary: #38bdf8;
+  --color-secondary-content: #0f172a;
+  --color-accent: #ef4444;
+  --color-accent-content: #ffffff;
+  --color-neutral: #cbd5e1;
+  --color-neutral-content: #0f172a;
+  --color-base-100: #111927;
+  --color-base-200: #0b1120;
+  --color-base-300: #1e293b;
+  --color-base-content: #f8fafc;
+  --color-info: #38bdf8;
+  --color-info-content: #0f172a;
+  --color-success: #22c55e;
+  --color-success-content: #052e16;
+  --color-warning: #f59e0b;
+  --color-warning-content: #422006;
+  --color-error: #ef4444;
+  --color-error-content: #ffffff;
+}
+
+@custom-variant dark (&:where([data-theme=dark], [data-theme=dark] *));
+
+body {
+  font-family: 'Noto Sans', 'Noto Sans Devanagari', system-ui, sans-serif;
+}
+
+/* Force native / base-select pickers to always open downwards */
+:is(select, .select, .select select)::picker(select) {
+  position-area: block-end span-inline-end !important;
+  position-try-fallbacks: none !important;
+  position-try: none !important;
+  margin-block: 0.25rem 0 !important;
+  margin-inline: 0 !important;
+  translate: 0 !important;
+}
+
+/* Simple WCAG 2.1 AA Accessibility Helper Classes */
+html.a11y-contrast { filter: contrast(1.35); }
+html.a11y-grayscale { filter: grayscale(1); }
+html.a11y-protanopia { filter: url(#a11y-protanopia-filter); }
+html.a11y-deuteranopia { filter: url(#a11y-deuteranopia-filter); }
+html.a11y-tritanopia { filter: url(#a11y-tritanopia-filter); }
+html.a11y-dyslexia * { font-family: 'Comic Sans MS', 'Trebuchet MS', sans-serif !important; }
+html.a11y-lowbandwidth img,
+html.a11y-lowbandwidth video,
+html.a11y-lowbandwidth iframe { display: none !important; }
+html.a11y-lowbandwidth *, html.a11y-lowbandwidth *::before, html.a11y-lowbandwidth *::after {
+  animation: none !important;
+  transition: none !important;
+  background-image: none !important;
+}
+html.a11y-mode * {
+  box-shadow: none !important;
+  text-shadow: none !important;
+}
+html.a11y-mode a {
+  text-decoration: underline !important;
+  text-underline-offset: 3px !important;
+}
+html.a11y-mode *:focus-visible {
+  outline: 3px solid #2563eb !important;
+  outline-offset: 2px !important;
+}
+html.a11y-noanim *, html.a11y-noanim *::before, html.a11y-noanim *::after {
+  animation: none !important;
+  transition: none !important;
+}
+
+@keyframes toastSlideIn {
+  0% {
+    opacity: 0;
+    transform: translate3d(20px, -10px, 0) scale(0.96);
+  }
+  100% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+}
+
+@keyframes toastProgress {
+  0% {
+    transform: scaleX(1);
+  }
+  100% {
+    transform: scaleX(0);
+  }
+}
+
+.animate-toast-in {
+  animation: toastSlideIn 0.28s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+.animate-toast-progress {
+  transform-origin: left center;
+  animation: toastProgress 3.8s linear forwards;
+}
+
+/* ---------------- SQMS Motion System (GPU-composited transform & opacity) ---------------- */
+@keyframes sqmsFadeUp {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, 14px, 0);
+  }
+  100% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+@keyframes sqmsPopIn {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, 8px, 0) scale(0.96);
+  }
+  100% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+}
+
+@keyframes sqmsDropdownIn {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, -6px, 0) scale(0.98);
+  }
+  100% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+}
+
+@keyframes sqmsMsgIn {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, 8px, 0);
+  }
+  100% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+@keyframes sqmsTokenPop {
+  0% {
+    opacity: 0.7;
+    transform: scale(0.94);
+  }
+  45% {
+    opacity: 1;
+    transform: scale(1.06);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+.animate-fade-up {
+  animation: sqmsFadeUp 0.42s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+.animate-pop-in {
+  animation: sqmsPopIn 0.24s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+.animate-dropdown-in {
+  transform-origin: top center;
+  animation: sqmsDropdownIn 0.18s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+.animate-msg-in {
+  animation: sqmsMsgIn 0.22s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+.animate-token-pop {
+  animation: sqmsTokenPop 0.45s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.stagger-1 { animation-delay: 40ms; }
+.stagger-2 { animation-delay: 85ms; }
+.stagger-3 { animation-delay: 130ms; }
+.stagger-4 { animation-delay: 175ms; }
+.stagger-5 { animation-delay: 220ms; }
+.stagger-6 { animation-delay: 265ms; }
+
+.sqms-card-interactive {
+  transition: transform 220ms cubic-bezier(0.16, 1, 0.3, 1), box-shadow 220ms ease, border-color 220ms ease;
+}
+
+.sqms-card-interactive:hover {
+  transform: translate3d(0, -2px, 0);
+}
+
+@keyframes sqmsBarGrow {
+  0% {
+    opacity: 0.35;
+    transform: scaleY(0);
+  }
+  100% {
+    opacity: 1;
+    transform: scaleY(1);
+  }
+}
+
+.animate-bar-grow {
+  transform-origin: bottom center;
+  animation: sqmsBarGrow 0.52s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
