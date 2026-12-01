@@ -1,0 +1,49 @@
+<mxfile host="app.diagrams.net" modified="2026-11-29T12:25:00.000Z" agent="Antigravity" version="24.0.0" type="device">
+  <diagram id="dao-kathmandu-org-chart" name="DAO Kathmandu Org Chart">
+    <mxGraphModel dx="1000" dy="500" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1169" pageHeight="827" background="#ffffff" math="0" shadow="0">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="cdo" value="&lt;b&gt;Chief District Officer (CDO)&lt;/b&gt;&lt;br&gt;Overall Authority, DAO Kathmandu" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#000000;fontColor=#000000;fontFamily=Helvetica;fontSize=14;strokeWidth=1.5;arcSize=14;" vertex="1" parent="1">
+          <mxGeometry x="408" y="30" width="280" height="58" as="geometry" />
+        </mxCell>
+        <mxCell id="cit" value="Citizenship Department" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#000000;fontColor=#000000;fontFamily=Helvetica;fontSize=13;strokeWidth=1.5;arcSize=16;" vertex="1" parent="1">
+          <mxGeometry x="234" y="142" width="200" height="48" as="geometry" />
+        </mxCell>
+        <mxCell id="nid" value="NID Department" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#000000;fontColor=#000000;fontFamily=Helvetica;fontSize=13;strokeWidth=1.5;arcSize=16;" vertex="1" parent="1">
+          <mxGeometry x="672" y="142" width="180" height="48" as="geometry" />
+        </mxCell>
+        <mxCell id="t1" value="New Applications Team" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#000000;fontColor=#000000;fontFamily=Helvetica;fontSize=13;strokeWidth=1.5;arcSize=14;" vertex="1" parent="1">
+          <mxGeometry x="40" y="244" width="180" height="56" as="geometry" />
+        </mxCell>
+        <mxCell id="t2" value="Lost / Duplicate&lt;br&gt;Citizenship Team" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#000000;fontColor=#000000;fontFamily=Helvetica;fontSize=13;strokeWidth=1.5;arcSize=14;" vertex="1" parent="1">
+          <mxGeometry x="244" y="244" width="180" height="56" as="geometry" />
+        </mxCell>
+        <mxCell id="t3" value="Token System &amp;amp;&lt;br&gt;Citizen Help Desk" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#000000;fontColor=#000000;fontFamily=Helvetica;fontSize=13;strokeWidth=1.5;arcSize=14;" vertex="1" parent="1">
+          <mxGeometry x="448" y="244" width="180" height="56" as="geometry" />
+        </mxCell>
+        <mxCell id="t4" value="Enrollment &amp;amp; Biometric&lt;br&gt;Registration" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#000000;fontColor=#000000;fontFamily=Helvetica;fontSize=13;strokeWidth=1.5;arcSize=14;" vertex="1" parent="1">
+          <mxGeometry x="672" y="244" width="180" height="56" as="geometry" />
+        </mxCell>
+        <mxCell id="e_cdo_cit" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#000000;strokeWidth=1.5;endArrow=classic;endFill=1;exitX=0.5;exitY=1;exitDx=0;exitDy=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;" edge="1" parent="1" source="cdo" target="cit">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e_cdo_nid" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#000000;strokeWidth=1.5;endArrow=classic;endFill=1;exitX=0.5;exitY=1;exitDx=0;exitDy=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;" edge="1" parent="1" source="cdo" target="nid">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e_cit_t1" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#000000;strokeWidth=1.5;endArrow=classic;endFill=1;exitX=0.5;exitY=1;exitDx=0;exitDy=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;" edge="1" parent="1" source="cit" target="t1">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e_cit_t2" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#000000;strokeWidth=1.5;endArrow=classic;endFill=1;exitX=0.5;exitY=1;exitDx=0;exitDy=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;" edge="1" parent="1" source="cit" target="t2">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e_cit_t3" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#000000;strokeWidth=1.5;endArrow=classic;endFill=1;exitX=0.5;exitY=1;exitDx=0;exitDy=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;" edge="1" parent="1" source="cit" target="t3">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e_nid_t4" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#000000;strokeWidth=1.5;endArrow=classic;endFill=1;exitX=0.5;exitY=1;exitDx=0;exitDy=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;" edge="1" parent="1" source="nid" target="t4">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>

@@ -1,7 +1,9 @@
 const express = require('express');
 const Department = require('../models/Department');
+const Token = require('../models/Token');
 const AuditLog = require('../models/AuditLog');
 const { protect, requireDepartmentAccess } = require('../middleware/auth');
+const { getKathmanduDayKey } = require('../utils/queueHelpers');
 
 const router = express.Router();
 
@@ -14,20 +16,33 @@ function formatTokenStr(prefix, num) {
   return `${prefix}-${String(Math.max(0, num)).padStart(3, '0')}`;
 }
 
-function formatDepartment(dept) {
+function formatDepartment(dept, overrides = {}) {
   const d = dept.toObject ? dept.toObject() : dept;
   const servingStr = formatTokenStr(d.tokenPrefix, d.currentServingToken);
   const latestStr = formatTokenStr(d.tokenPrefix, d.latestIssuedToken);
   const servingNe = `${d.tokenPrefixNe}-${toNeDigits(String(Math.max(0, d.currentServingToken)).padStart(3, '0'))}`;
   const latestNe = `${d.tokenPrefixNe}-${toNeDigits(String(Math.max(0, d.latestIssuedToken)).padStart(3, '0'))}`;
-  const waiting = Math.max(0, d.latestIssuedToken - d.currentServingToken);
+  const rawWaiting = Math.max(0, d.latestIssuedToken - d.currentServingToken);
+  const waiting = overrides.waiting !== undefined ? overrides.waiting : rawWaiting;
   const openCounters = (d.counters || []).filter((c) => c.status === 'OPEN').length;
   const estimatedWaitMinutes = openCounters > 0
     ? Math.ceil((waiting * (d.estimatedWaitMinutesPerPerson || 4)) / openCounters)
     : null;
+  const onlineBookingEnabled = d.onlineBookingEnabled !== false;
+  const dailyOnlineQuota = d.dailyOnlineQuota ?? 50;
+  const arrivalBufferMinutes = d.arrivalBufferMinutes ?? 10;
+  const onlineBookedToday = overrides.onlineBookedToday ?? 0;
+  const onlineQuotaRemaining = dailyOnlineQuota > 0
+    ? Math.max(0, dailyOnlineQuota - onlineBookedToday)
+    : null;
 
   return {
     ...d,
+    onlineBookingEnabled,
+    dailyOnlineQuota,
+    arrivalBufferMinutes,
+    onlineBookedToday,
+    onlineQuotaRemaining,
     serving: servingStr,
     latest: latestStr,
     servingNe,
@@ -38,11 +53,33 @@ function formatDepartment(dept) {
   };
 }
 
+async function enrichDepartmentTelemetry(dept) {
+  const dayKey = getKathmanduDayKey();
+  const [onlineBookedToday, cancelledAheadCount] = await Promise.all([
+    Token.countDocuments({
+      departmentCode: dept.code,
+      dayKey,
+      source: 'ONLINE',
+      status: { $ne: 'CANCELLED' }
+    }),
+    Token.countDocuments({
+      departmentCode: dept.code,
+      dayKey,
+      status: 'CANCELLED',
+      tokenNumber: { $gt: dept.currentServingToken, $lte: dept.latestIssuedToken }
+    })
+  ]);
+  const rawWaiting = Math.max(0, dept.latestIssuedToken - dept.currentServingToken);
+  const waiting = Math.max(0, rawWaiting - cancelledAheadCount);
+  return formatDepartment(dept, { onlineBookedToday, waiting });
+}
+
 // GET /api/departments - Fetch all departments
 router.get('/', async (req, res) => {
   try {
     const depts = await Department.find().sort({ code: 1 });
-    res.json(depts.map(formatDepartment));
+    const enriched = await Promise.all(depts.map((d) => enrichDepartmentTelemetry(d)));
+    res.json(enriched);
   } catch (err) {
     res.status(500).json({ error: err.message });
   }
@@ -53,7 +90,7 @@ router.get('/:code', async (req, res) => {
   try {
     const dept = await Department.findOne({ code: req.params.code });
     if (!dept) return res.status(404).json({ error: 'Department not found' });
-    res.json(formatDepartment(dept));
+    res.json(await enrichDepartmentTelemetry(dept));
   } catch (err) {
     res.status(500).json({ error: err.message });
   }
@@ -85,7 +122,7 @@ router.patch('/:code/counters/:number', protect, requireDepartmentAccess((req) =
     dept.markModified('counters');
     await dept.save();
 
-    const formatted = formatDepartment(dept);
+    const formatted = await enrichDepartmentTelemetry(dept);
     const io = req.app.get('io');
     if (io) io.to(dept.code).to('admin_global').emit('queue:telemetry_updated', formatted);
 
@@ -130,6 +167,21 @@ router.patch('/:code/settings', protect, requireDepartmentAccess((req) => req.pa
         ne: req.body.activeNotice?.ne ?? ''
       };
     }
+    if (req.body.onlineBookingEnabled !== undefined) {
+      dept.onlineBookingEnabled = Boolean(req.body.onlineBookingEnabled);
+    }
+    if (req.body.dailyOnlineQuota !== undefined) {
+      const q = Number(req.body.dailyOnlineQuota);
+      if (Number.isFinite(q) && q >= 0) {
+        dept.dailyOnlineQuota = Math.floor(q);
+      }
+    }
+    if (req.body.arrivalBufferMinutes !== undefined) {
+      const b = Number(req.body.arrivalBufferMinutes);
+      if (Number.isFinite(b) && b >= 0 && b <= 60) {
+        dept.arrivalBufferMinutes = Math.floor(b);
+      }
+    }
     if (req.body.deskStatus && ['OPEN', 'ON_BREAK', 'CLOSED'].includes(req.body.deskStatus) && req.body.counterNumber) {
       const c = dept.counters.find((x) => x.counterNumber === Number(req.body.counterNumber));
       if (c) c.status = req.body.deskStatus;
@@ -137,7 +189,7 @@ router.patch('/:code/settings', protect, requireDepartmentAccess((req) => req.pa
     }
 
     await dept.save();
-    const formatted = formatDepartment(dept);
+    const formatted = await enrichDepartmentTelemetry(dept);
     const io = req.app.get('io');
     if (io) io.to(dept.code).to('admin_global').emit('queue:telemetry_updated', formatted);
 
@@ -159,4 +211,4 @@ router.patch('/:code/settings', protect, requireDepartmentAccess((req) => req.pa
   }
 });
 
-module.exports = { router, formatDepartment, formatTokenStr, toNeDigits };
+module.exports = { router, formatDepartment, enrichDepartmentTelemetry, formatTokenStr, toNeDigits };

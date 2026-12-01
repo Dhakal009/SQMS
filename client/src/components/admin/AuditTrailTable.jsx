@@ -3,20 +3,24 @@ import { History } from 'lucide-react';
 import { useLanguage } from '../../context/LanguageContext.jsx';
 
 const ACTION_BADGE_MAP = {
-  CALL_NEXT: { cls: 'badge-primary text-white', en: 'Called', ne: 'बोलाइयो' },
-  COMPLETE_TOKEN: { cls: 'badge-success text-white', en: 'Completed', ne: 'सम्पन्न' },
-  ISSUE_TOKEN: { cls: 'badge-info text-white', en: 'Issued', ne: 'जारी' },
-  RECALL: { cls: 'badge-warning text-amber-950', en: 'Recalled', ne: 'पुनः बोलाइयो' },
-  SKIP_TOKEN: { cls: 'badge-error text-white', en: 'Skipped', ne: 'छोडियो' },
-  TRANSFER_TOKEN: { cls: 'badge-info text-white', en: 'Transferred', ne: 'स्थानान्तरित' },
-  MANUAL_OVERRIDE: { cls: 'badge-warning text-amber-950', en: 'Override', ne: 'म्यानुअल' },
-  COUNTER_UPDATE: { cls: 'badge-info text-white', en: 'Counter', ne: 'काउन्टर' },
-  REQUIREMENT_UPDATE: { cls: 'badge-primary text-white', en: 'Charter', ne: 'बडापत्र' },
-  UPDATE_NOTICE: { cls: 'badge-info text-white', en: 'Notice', ne: 'सूचना' },
-  DELETE_NOTICE: { cls: 'badge-error text-white', en: 'Deleted', ne: 'हटाइयो' },
-  INQUIRY_REPLY: { cls: 'badge-success text-white', en: 'Replied', ne: 'जवाफ' },
-  LOGIN: { cls: 'badge-neutral text-white', en: 'Signed In', ne: 'लगइन' },
-  PASSWORD_RESET: { cls: 'badge-warning text-amber-950', en: 'Auth Reset', ne: 'पासवर्ड' }
+  CALL_NEXT: { cls: 'bg-primary/15 text-primary border-primary/30', en: 'Called', ne: 'बोलाइयो' },
+  COMPLETE_TOKEN: { cls: 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border-emerald-500/30', en: 'Completed', ne: 'सम्पन्न' },
+  ISSUE_TOKEN: { cls: 'bg-sky-500/15 text-sky-700 dark:text-sky-300 border-sky-500/30', en: 'Issued', ne: 'जारी' },
+  BOOK_ONLINE: { cls: 'bg-indigo-500/15 text-indigo-700 dark:text-indigo-300 border-indigo-500/30', en: 'Online Booked', ne: 'अनलाइन बुक' },
+  CHECK_IN: { cls: 'bg-teal-500/15 text-teal-700 dark:text-teal-300 border-teal-500/30', en: 'Checked In', ne: 'उपस्थित' },
+  CANCEL_TOKEN: { cls: 'bg-red-500/15 text-red-700 dark:text-red-300 border-red-500/30', en: 'Cancelled', ne: 'रद्द' },
+  PAYMENT_VERIFIED: { cls: 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border-emerald-500/30', en: 'Paid', ne: 'भुक्तानी' },
+  RECALL: { cls: 'bg-amber-500/15 text-amber-800 dark:text-amber-300 border-amber-500/30', en: 'Recalled', ne: 'पुनः बोलाइयो' },
+  SKIP_TOKEN: { cls: 'bg-red-500/15 text-red-700 dark:text-red-300 border-red-500/30', en: 'Skipped', ne: 'छोडियो' },
+  TRANSFER_TOKEN: { cls: 'bg-sky-500/15 text-sky-700 dark:text-sky-300 border-sky-500/30', en: 'Transferred', ne: 'स्थानान्तरित' },
+  MANUAL_OVERRIDE: { cls: 'bg-amber-500/15 text-amber-800 dark:text-amber-300 border-amber-500/30', en: 'Override', ne: 'म्यानुअल' },
+  COUNTER_UPDATE: { cls: 'bg-sky-500/15 text-sky-700 dark:text-sky-300 border-sky-500/30', en: 'Counter', ne: 'काउन्टर' },
+  REQUIREMENT_UPDATE: { cls: 'bg-primary/15 text-primary border-primary/30', en: 'Charter', ne: 'बडापत्र' },
+  UPDATE_NOTICE: { cls: 'bg-sky-500/15 text-sky-700 dark:text-sky-300 border-sky-500/30', en: 'Notice', ne: 'सूचना' },
+  DELETE_NOTICE: { cls: 'bg-red-500/15 text-red-700 dark:text-red-300 border-red-500/30', en: 'Deleted', ne: 'हटाइयो' },
+  INQUIRY_REPLY: { cls: 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border-emerald-500/30', en: 'Replied', ne: 'जवाफ' },
+  LOGIN: { cls: 'bg-slate-500/15 text-slate-700 dark:text-slate-200 border-slate-500/30', en: 'Signed In', ne: 'लगइन' },
+  PASSWORD_RESET: { cls: 'bg-amber-500/15 text-amber-800 dark:text-amber-300 border-amber-500/30', en: 'Auth Reset', ne: 'पासवर्ड' }
 };
 
 export default function AuditTrailTable({ department, auditLogs }) {
@@ -68,7 +72,7 @@ export default function AuditTrailTable({ department, auditLogs }) {
           <tbody id="auditTableBody">
             {auditLogs.map((log, idx) => {
               const badgeCfg = ACTION_BADGE_MAP[log.action] || {
-                cls: 'badge-ghost',
+                cls: 'bg-base-200 text-base-content/80 border-base-300',
                 en: log.action || 'Logged',
                 ne: log.action || 'दर्ता'
               };
@@ -84,7 +88,7 @@ export default function AuditTrailTable({ department, auditLogs }) {
                       : log.officerName || '—'}
                   </td>
                   <td>
-                    <span className={`badge badge-sm font-bold whitespace-nowrap py-2.5 px-2.5 ${badgeCfg.cls}`}>
+                    <span className={`badge badge-sm border font-bold whitespace-nowrap py-2.5 px-2.5 ${badgeCfg.cls}`}>
                       {L(badgeCfg.en, badgeCfg.ne)}
                     </span>
                   </td>

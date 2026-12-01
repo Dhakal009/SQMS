@@ -75,6 +75,51 @@ export default function AnalyticsCharts({
         </div>
       </div>
 
+      {/* Hybrid Online vs Walk-In & Payment Summary */}
+      <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+        <div className="card bg-base-100 border border-base-300 rounded-2xl p-4 shadow-xs">
+          <div className="text-[11px] font-bold uppercase text-base-content/60">
+            {L('ONLINE BOOKINGS TODAY', 'आजका अनलाइन बुकिङ')}
+          </div>
+          <div className="text-2xl font-extrabold text-sky-600 dark:text-sky-400 my-1 tabular-nums">
+            {num(statsData?.onlineCount ?? 0)}
+          </div>
+          <div className="text-xs text-base-content/60">
+            {L(
+              `${statsData?.totalCancelledToday ?? 0} cancelled today`,
+              `${num(statsData?.totalCancelledToday ?? 0)} रद्द`
+            )}
+          </div>
+        </div>
+
+        <div className="card bg-base-100 border border-base-300 rounded-2xl p-4 shadow-xs">
+          <div className="text-[11px] font-bold uppercase text-base-content/60">
+            {L('WALK-IN OFFICE TOKENS', 'कार्यालय वाक-इन टोकन')}
+          </div>
+          <div className="text-2xl font-extrabold text-base-content my-1 tabular-nums">
+            {num(statsData?.walkInCount ?? 0)}
+          </div>
+          <div className="text-xs text-base-content/60">
+            {L('Issued at office counter', 'काउन्टरबाट जारी')}
+          </div>
+        </div>
+
+        <div className="card bg-base-100 border border-base-300 rounded-2xl p-4 shadow-xs">
+          <div className="text-[11px] font-bold uppercase text-base-content/60">
+            {L('VERIFIED PAYMENTS TODAY', 'आज प्रमाणित भुक्तानी')}
+          </div>
+          <div className="text-2xl font-extrabold text-emerald-600 dark:text-emerald-400 my-1 tabular-nums">
+            {L(`NPR ${statsData?.paidTotalNprToday ?? 0}`, `रु. ${num(statsData?.paidTotalNprToday ?? 0)}`)}
+          </div>
+          <div className="text-xs text-base-content/60">
+            {L(
+              `${statsData?.paidCountToday ?? 0} verified receipts`,
+              `${num(statsData?.paidCountToday ?? 0)} प्रमाणित रसिद`
+            )}
+          </div>
+        </div>
+      </div>
+
       {/* Hourly Traffic Volume Bar Chart */}
       <div className="card bg-base-100 border border-base-300 rounded-2xl shadow-xs overflow-hidden">
         <div className="bg-base-100 text-base-content border-b border-base-300 px-5 py-4 flex flex-wrap items-center justify-between gap-2">

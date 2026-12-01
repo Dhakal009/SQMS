@@ -19,9 +19,9 @@ export default function ServiceSelector({ service, setService }) {
   ];
 
   return (
-    <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 flex-1">
+    <>
       {/* Office Select */}
-      <div className="flex flex-col gap-1.5">
+      <div className="flex flex-col gap-1.5 min-w-0">
         <label className="flex items-center gap-1.5 text-xs font-bold uppercase text-base-content/70">
           <Building2 className="size-3.5 text-primary" />
           <span>{t('Office')}</span>
@@ -34,7 +34,7 @@ export default function ServiceSelector({ service, setService }) {
       </div>
 
       {/* Service Division Select */}
-      <div className="flex flex-col gap-1.5">
+      <div className="flex flex-col gap-1.5 min-w-0">
         <label
           htmlFor="serviceSelect"
           className="flex items-center gap-1.5 text-xs font-bold uppercase text-base-content/70"
@@ -50,6 +50,6 @@ export default function ServiceSelector({ service, setService }) {
           options={serviceOptions}
         />
       </div>
-    </div>
+    </>
   );
 }

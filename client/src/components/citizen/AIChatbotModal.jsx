@@ -46,7 +46,8 @@ export default function AIChatbotModal({
   activeDept,
   checklists,
   activeChecklistKey,
-  externalVoiceMessage
+  externalVoiceMessage,
+  openSignal
 }) {
   const { t, L, isNe, num, tok, pick } = useLanguage();
   const [chatOpen, setChatOpen] = useState(false);
@@ -57,6 +58,13 @@ export default function AIChatbotModal({
   const [messages, setMessages] = useState([]);
   const bodyRef = useRef(null);
   const inputRef = useRef(null);
+
+  useEffect(() => {
+    if (openSignal) {
+      setChatOpen(true);
+      setChatPingHidden(true);
+    }
+  }, [openSignal]);
 
   const getGreeting = () =>
     L(
@@ -161,29 +169,43 @@ export default function AIChatbotModal({
       };
     }
 
-    // 3. Fee queries using live charter feeNpr
+    // 3. Fee queries using live charter feeNpr & feeType
     if (/(fee|cost|price|charge|npr|rs\.?|शुल्क|खर्च|दस्तुर)/i.test(text)) {
       const activeItem = checklists[activeChecklistKey];
       const activeTitle = pick(activeItem?.categoryTitle) || activeChecklistKey;
       const feeNpr = Number(activeItem?.feeNpr ?? 0);
+      const feeType = activeItem?.feeType || (feeNpr === 0 ? 'FREE' : 'SERVICE_FEE');
       const activeFeeText =
-        feeNpr === 0 ? L('Free (NPR 0)', 'निःशुल्क (रु. ०)') : L(`NPR ${feeNpr}`, `रु. ${num(feeNpr)}`);
-      const dupFee = checklists.duplicate?.feeNpr ?? 100;
-      const natFee = checklists.naturalized?.feeNpr ?? 500;
-      const nrnFee = checklists.nrn?.feeNpr ?? 2500;
+        feeType === 'VERIFY'
+          ? L('Verify at DAO', 'कार्यालयमा पुष्टि')
+          : feeType === 'STAMP' && feeNpr > 0
+          ? L(`NPR ${feeNpr} (Stamp)`, `रु. ${num(feeNpr)} (टिकट)`)
+          : feeNpr === 0
+          ? L('Free (NPR 0)', 'निःशुल्क (रु. ०)')
+          : L(`NPR ${feeNpr}`, `रु. ${num(feeNpr)}`);
+      const descentFee = checklists.bydescent?.feeNpr ?? 10;
+      const marriageFee = checklists.marriage?.feeNpr ?? 10;
+      const dupFee = checklists.duplicate?.feeNpr ?? 13;
+      const nidDupFee = checklists.nid_duplicate?.feeNpr ?? 500;
 
       return {
         html: L(
-          `Official fee for <strong>${escapeHtml(activeTitle)}</strong>: <strong>${escapeHtml(activeFeeText)}</strong>.<br>` +
-            `<span class="text-[11.5px] opacity-85">Other categories: By Descent &amp; NID — Free (NPR 0) · Duplicate — NPR ${dupFee} · Naturalized — NPR ${natFee} · NRN — NPR ${nrnFee}. Helpline: ${OFFICE_INFO.phones.displayEn}.</span>`,
-          `<strong>${escapeHtml(activeTitle)}</strong> को आधिकारिक शुल्क: <strong>${escapeHtml(activeFeeText)}</strong>।<br>` +
-            `<span class="text-[11.5px] opacity-85">अन्य श्रेणी: वंशज र एनआईडी — निःशुल्क (रु. ०) · प्रतिलिपि — रु. ${num(dupFee)} · अङ्गीकृत — रु. ${num(natFee)} · गैरआवासीय — रु. ${num(nrnFee)}। हेल्पलाइन: ${OFFICE_INFO.phones.displayNe}।</span>`
+          `Indicative fee for <strong>${escapeHtml(activeTitle)}</strong>: <strong>${escapeHtml(activeFeeText)}</strong>.<br>` +
+            `<span class="text-[11.5px] opacity-85">Reference rates: By Descent &amp; Marriage-Based — NPR ${descentFee}/${marriageFee} stamp · Duplicate Citizenship — NPR ${dupFee} stamp · New NID — Free · Duplicate NID Reprint — NPR ${nidDupFee} (DONIDCR). Confirm current payable amounts with DAO. Helpline: ${OFFICE_INFO.phones.displayEn}.</span>`,
+          `<strong>${escapeHtml(activeTitle)}</strong> को अनुमानित शुल्क: <strong>${escapeHtml(activeFeeText)}</strong>।<br>` +
+            `<span class="text-[11.5px] opacity-85">सन्दर्भ दर: वंशज र वैवाहिक — रु. ${num(descentFee)}/${num(marriageFee)} टिकट · प्रतिलिपि नागरिकता — रु. ${num(dupFee)} टिकट · नयाँ एनआईडी — निःशुल्क · प्रतिलिपि एनआईडी — रु. ${num(nidDupFee)} (DONIDCR)। हेल्पलाइन: ${OFFICE_INFO.phones.displayNe}।</span>`
         ),
         matched: true
       };
     }
 
-    // 4. Specific Citizenship categories BEFORE generic /document/ or /nid/
+    // 4. Specific Citizenship & Lost-Document categories BEFORE generic /document/ or /nid/
+    if (/(both.*lost|lost.*both|दुवै.*हरा|हरा.*दुवै)/i.test(text)) {
+      return { html: docsHtmlFor('both_lost'), matched: true };
+    }
+    if (/(nid|national id|identity card|एनआईडी|परिचयपत्र)/i.test(text) && /(lost|duplicate|reprint|damage|haray|हराएको|प्रतिलिपि|पुनः)/i.test(text)) {
+      return { html: docsHtmlFor('nid_duplicate'), matched: true };
+    }
     if (/(marriage|married|bihey|bibaha|spouse|विवाह|श्रीमान|श्रीमती)/i.test(text)) {
       return { html: docsHtmlFor('marriage'), matched: true };
     }
@@ -192,8 +214,8 @@ export default function AIChatbotModal({
         html:
           docsHtmlFor('duplicate') +
           L(
-            '<br>You must file a police report (FIR) first.',
-            '<br>पहिले प्रहरी रिपोर्ट (एफआईआर) दर्ता गर्नुपर्छ।'
+            '<br>If you also lost your NID card, follow the <strong>Both Citizenship &amp; NID Lost</strong> manual DAO verification workflow (do not register a new NIN).',
+            '<br>यदि तपाईंको एनआईडी पनि हराएको छ भने <strong>नागरिकता र एनआईडी दुवै हराएको</strong> म्यानुअल रुजु प्रक्रिया अपनाउनुहोस् (नयाँ NIN दर्ता नगर्नुहोस्)।'
           ),
         matched: true
       };

@@ -18,6 +18,9 @@ const departmentSchema = new mongoose.Schema({
   },
   isCrowdManualOverride: { type: Boolean, default: false },
   estimatedWaitMinutesPerPerson: { type: Number, default: 4 },
+  onlineBookingEnabled: { type: Boolean, default: true },
+  dailyOnlineQuota: { type: Number, default: 50 },
+  arrivalBufferMinutes: { type: Number, default: 10 },
   lastCalledCounter: { type: Number, default: null },
   lastCalledRoom: { type: String, default: '' },
   activeNotice: {

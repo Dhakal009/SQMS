@@ -19,6 +19,7 @@ const requirementRoutes = require('./routes/requirementRoutes');
 const queryRoutes = require('./routes/queryRoutes');
 const announcementRoutes = require('./routes/announcementRoutes');
 const statsRoutes = require('./routes/statsRoutes');
+const paymentRoutes = require('./routes/paymentRoutes');
 
 const app = express();
 const PORT = process.env.PORT || 5000;
@@ -50,6 +51,7 @@ app.use('/api/tokens', tokenRoutes);
 app.use('/api/requirements', requirementRoutes);
 app.use('/api/queries', queryRoutes);
 app.use('/api/announcements', announcementRoutes);
+app.use('/api/payments', paymentRoutes);
 app.use('/api', statsRoutes);
 
 app.use((err, req, res, next) => {

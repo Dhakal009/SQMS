@@ -39,6 +39,15 @@ router.put('/:category', protect, requireRole('SUPERVISOR'), async (req, res) =>
     if (req.body.feeNpr !== undefined) {
       reqDoc.feeNpr = Math.max(0, Number(req.body.feeNpr) || 0);
     }
+    if (req.body.feeType && ['FREE', 'STAMP', 'SERVICE_FEE', 'VERIFY'].includes(req.body.feeType)) {
+      reqDoc.feeType = req.body.feeType;
+    }
+    if (req.body.feeNote !== undefined) {
+      reqDoc.feeNote = {
+        en: req.body.feeNote?.en ?? reqDoc.feeNote?.en ?? '',
+        ne: req.body.feeNote?.ne ?? reqDoc.feeNote?.ne ?? ''
+      };
+    }
     if (req.body.turnaroundTimeSla !== undefined) {
       reqDoc.turnaroundTimeSla = String(req.body.turnaroundTimeSla);
     }

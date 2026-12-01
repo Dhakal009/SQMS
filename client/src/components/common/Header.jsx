@@ -1,5 +1,20 @@
 import React, { useState, useRef, useEffect } from 'react';
-import { Power, User, ShieldCheck, ChevronDown, BadgeCheck, MapPin, Landmark } from 'lucide-react';
+import {
+  Power,
+  User,
+  ShieldCheck,
+  ChevronDown,
+  BadgeCheck,
+  MapPin,
+  Landmark,
+  LifeBuoy,
+  Radio,
+  Ticket,
+  FileText,
+  BellRing,
+  Menu,
+  X
+} from 'lucide-react';
 import { NEPAL_EMBLEM_URL } from '../../assets/emblem.js';
 import { useLanguage } from '../../context/LanguageContext.jsx';
 import { useAuth } from '../../context/AuthContext.jsx';
@@ -8,13 +23,22 @@ import { useA11y } from '../../context/A11yContext.jsx';
 import LanguageToggle from './LanguageToggle.jsx';
 import ThemeToggle from './ThemeToggle.jsx';
 
-export default function Header({ viewMode }) {
-  const { t, L, pick, num } = useLanguage();
+export default function Header({
+  viewMode,
+  activeNav,
+  onNavigateCitizen,
+  noticesCount = 0,
+  activeService = 'citizenship',
+  activeServingToken = null
+}) {
+  const { t, L, pick, num, tok } = useLanguage();
   const { user, department, isAuthenticated, logout } = useAuth();
   const { connected } = useSocketContext();
   const { lowBandwidth } = useA11y();
   const [profileOpen, setProfileOpen] = useState(false);
+  const [mobileNavOpen, setMobileNavOpen] = useState(false);
   const profileRef = useRef(null);
+  const mobileNavRef = useRef(null);
 
   const isAdminView = viewMode === 'admin';
   const roomVal = user?.room || (department === 'nid' ? '104' : '102');
@@ -28,9 +52,15 @@ export default function Header({ viewMode }) {
       if (profileRef.current && !profileRef.current.contains(e.target)) {
         setProfileOpen(false);
       }
+      if (mobileNavRef.current && !mobileNavRef.current.contains(e.target)) {
+        setMobileNavOpen(false);
+      }
     };
     const handleKeyDown = (e) => {
-      if (e.key === 'Escape') setProfileOpen(false);
+      if (e.key === 'Escape') {
+        setProfileOpen(false);
+        setMobileNavOpen(false);
+      }
     };
     document.addEventListener('mousedown', handleClickOutside);
     document.addEventListener('keydown', handleKeyDown);
@@ -43,11 +73,24 @@ export default function Header({ viewMode }) {
   return (
     <header id="siteHeader" className="sticky top-0 z-40 shadow-sm">
       {/* ---------------- Unified Masthead ---------------- */}
-      <div className="bg-gradient-to-r from-[#0b1f45] to-[#132a5c] text-white border-b border-white/10">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4 sm:py-5 flex flex-wrap sm:flex-nowrap items-center gap-x-3 gap-y-2.5 sm:gap-4">
+      <div className="bg-gradient-to-r from-[#0b1f45] to-[#132a5c] text-white">
+        <div className="max-w-[1600px] mx-auto px-3 sm:px-5 lg:px-6 py-2.5 sm:py-3.5 flex flex-wrap sm:flex-nowrap items-center gap-x-3 gap-y-2 sm:gap-4">
           {/* Emblem + office */}
-          <div className="order-1 flex flex-1 items-center gap-3 sm:gap-4 min-w-0">
-            <div className="size-12 sm:size-16 rounded-full bg-white p-1.5 shrink-0 grid place-items-center ring-2 ring-white/20 shadow-md">
+          <div
+            onClick={() => !isAdminView && onNavigateCitizen?.('queue')}
+            role={!isAdminView && onNavigateCitizen ? 'button' : undefined}
+            tabIndex={!isAdminView && onNavigateCitizen ? 0 : undefined}
+            onKeyDown={(e) => {
+              if (!isAdminView && onNavigateCitizen && (e.key === 'Enter' || e.key === ' ')) {
+                e.preventDefault();
+                onNavigateCitizen('queue');
+              }
+            }}
+            className={`order-1 flex flex-1 items-center gap-3 sm:gap-3.5 min-w-0 ${
+              !isAdminView && onNavigateCitizen ? 'cursor-pointer group' : ''
+            }`}
+          >
+            <div className="size-10 sm:size-12 rounded-full bg-white p-1.5 shrink-0 grid place-items-center ring-2 ring-white/20 shadow-md group-hover:ring-white/40 transition-all">
               {lowBandwidth ? (
                 <Landmark className="size-6 sm:size-8 text-[#0b1f45]" aria-hidden="true" />
               ) : (
@@ -249,6 +292,211 @@ export default function Header({ viewMode }) {
           </div>
         </div>
       </div>
+
+      {/* ---------------- Citizen Multi-Page Navigation Bar ---------------- */}
+      {!isAdminView && onNavigateCitizen && (() => {
+        const navItems = [
+          {
+            key: 'queue',
+            icon: Radio,
+            en: 'Live Queue',
+            ne: 'प्रत्यक्ष लाम',
+            subEn: 'Real-time counter status',
+            subNe: 'प्रत्यक्ष काउन्टर स्थिति'
+          },
+          {
+            key: 'book',
+            icon: Ticket,
+            en: 'Book Ticket',
+            ne: 'अनलाइन टोकन',
+            subEn: 'Reserve token & arrival time',
+            subNe: 'टोकन बुकिङ र आगमन समय'
+          },
+          {
+            key: 'checklist',
+            icon: FileText,
+            en: 'Documents & Fees',
+            ne: 'कागजात र शुल्क',
+            subEn: 'Required papers & eSewa fee',
+            subNe: 'आवश्यक कागजात र इसेवा शुल्क'
+          },
+          {
+            key: 'support',
+            icon: LifeBuoy,
+            en: 'Support & Notices',
+            ne: 'सहयोग र सूचना',
+            subEn: 'Help, notices & Q&A',
+            subNe: 'सहयोग, सूचना र प्रश्नोत्तर',
+            badge: noticesCount
+          }
+        ];
+        const currentItem = navItems.find((i) => i.key === activeNav) || navItems[0];
+
+        return (
+          <nav
+            ref={mobileNavRef}
+            aria-label={L('Citizen Portal Navigation', 'नागरिक पोर्टल नेभिगेसन')}
+            className="bg-gradient-to-r from-[#0b1f45] to-[#132a5c] text-white relative"
+          >
+            <div className="max-w-[1600px] mx-auto px-3 sm:px-5 lg:px-6 border-t border-white/10">
+              {/* Desktop Navigation Bar (md+) */}
+              <div className="hidden md:flex items-center justify-between gap-3 h-12.5">
+                <div className="flex items-center gap-1.5 h-full">
+                  {navItems.map((item) => {
+                    const isActive = activeNav === item.key;
+                    return (
+                      <button
+                        key={item.key}
+                        type="button"
+                        onClick={() => onNavigateCitizen(item.key)}
+                        aria-current={isActive ? 'page' : undefined}
+                        className={`group relative inline-flex items-center gap-2 h-10 px-4 rounded-xl text-xs sm:text-[13px] whitespace-nowrap shrink-0 transition-all duration-150 ease-out active:scale-[0.97] cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400/60 focus:outline-none ${
+                          isActive
+                            ? 'text-white font-bold after:absolute after:left-3 after:right-3 after:-bottom-px after:h-0.5 after:rounded-full after:bg-sky-400'
+                            : 'text-slate-300 hover:text-white font-semibold'
+                        }`}
+                      >
+                        <span className="transition-transform duration-150 ease-out group-hover:-translate-y-px">
+                          {L(item.en, item.ne)}
+                        </span>
+                        {item.badge > 0 && (
+                          <span
+                            className={`badge badge-xs font-bold tabular-nums border-0 px-1.5 transition-transform duration-150 group-hover:scale-105 ${
+                              isActive
+                                ? 'bg-sky-400 text-[#0b1f45]'
+                                : 'bg-white/15 text-white'
+                            }`}
+                          >
+                            {num(item.badge)}
+                          </span>
+                        )}
+                      </button>
+                    );
+                  })}
+                </div>
+
+                {/* Persistent Live Serving Quick Pill (Desktop) */}
+                {activeServingToken && (
+                  <button
+                    type="button"
+                    onClick={() => onNavigateCitizen('queue')}
+                    title={L('View Live Queue', 'प्रत्यक्ष लाम हेर्नुहोस्')}
+                    className="hidden lg:inline-flex items-center gap-2.5 h-9 pl-3 pr-2 rounded-xl bg-white/[0.08] hover:bg-white/[0.14] border border-white/15 text-xs shrink-0 transition-all duration-150 ease-out hover:-translate-y-0.5 active:scale-[0.97] cursor-pointer"
+                  >
+                    <span className="inline-flex items-center gap-1.5 text-slate-200 font-semibold">
+                      <span className="size-2 rounded-full bg-emerald-500 animate-pulse shrink-0" />
+                      <span>
+                        {activeService === 'nid' ? L('NID Serving', 'एनआईडी सेवा') : L('Now Serving', 'हाल सेवा')}
+                      </span>
+                    </span>
+                    <span className="px-2 py-0.5 rounded-lg bg-emerald-400/20 text-emerald-300 font-extrabold tabular-nums">
+                      {tok(activeServingToken)}
+                    </span>
+                  </button>
+                )}
+              </div>
+
+              {/* Mobile Compact Bar + Hamburger Toggle (< md) */}
+              <div className="flex md:hidden items-center justify-between gap-2 h-13">
+                <div className="flex items-center gap-2.5 min-w-0">
+                  <div className="min-w-0">
+                    <div className="text-xs font-extrabold text-white truncate leading-tight">
+                      {L(currentItem.en, currentItem.ne)}
+                    </div>
+                    <div className="text-[10.5px] text-slate-300 truncate leading-tight mt-0.5">
+                      {L(currentItem.subEn, currentItem.subNe)}
+                    </div>
+                  </div>
+                </div>
+
+                <div className="flex items-center gap-2 shrink-0">
+                  {activeServingToken && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setMobileNavOpen(false);
+                        onNavigateCitizen('queue');
+                      }}
+                      className="inline-flex items-center gap-1.5 h-8 px-2.5 rounded-lg bg-emerald-400/15 border border-emerald-400/30 text-[11px] font-extrabold text-emerald-300 tabular-nums"
+                    >
+                      <span className="size-1.5 rounded-full bg-emerald-500 animate-pulse" />
+                      <span>{tok(activeServingToken)}</span>
+                    </button>
+                  )}
+
+                  <button
+                    type="button"
+                    onClick={() => setMobileNavOpen((v) => !v)}
+                    aria-expanded={mobileNavOpen}
+                    aria-controls="mobileCitizenNavMenu"
+                    aria-label={mobileNavOpen ? L('Close menu', 'मेनु बन्द गर्नुहोस्') : L('Open menu', 'मेनु खोल्नुहोस्')}
+                    className="btn btn-sm h-9 w-9 p-0 bg-white/[0.08] hover:bg-white/[0.15] border border-white/15 rounded-xl text-white transition-transform duration-150 active:scale-90"
+                  >
+                    <span
+                      className={`inline-flex transition-transform duration-200 ease-out ${
+                        mobileNavOpen ? 'rotate-90' : 'rotate-0'
+                      }`}
+                    >
+                      {mobileNavOpen ? <X className="size-4.5" /> : <Menu className="size-4.5" />}
+                    </span>
+                  </button>
+                </div>
+              </div>
+            </div>
+
+            {/* Mobile Dropdown Menu */}
+            {mobileNavOpen && (
+              <div
+                id="mobileCitizenNavMenu"
+                className="md:hidden border-t border-white/10 bg-[#0b1f45] shadow-xl px-4 py-3 space-y-1.5 animate-dropdown-in"
+              >
+                {navItems.map((item, idx) => {
+                  const isActive = activeNav === item.key;
+                  return (
+                    <button
+                      key={item.key}
+                      type="button"
+                      style={{ animationDelay: `${idx * 35}ms` }}
+                      onClick={() => {
+                        onNavigateCitizen(item.key);
+                        setMobileNavOpen(false);
+                      }}
+                      aria-current={isActive ? 'page' : undefined}
+                      className={`animate-nav-item group w-full flex items-center justify-between gap-3 p-2.5 rounded-xl text-left transition-all duration-150 ease-out active:scale-[0.98] cursor-pointer ${
+                        isActive
+                          ? 'text-white'
+                          : 'text-slate-300 hover:text-white'
+                      }`}
+                    >
+                      <span className="flex items-center gap-3 min-w-0">
+                        <span className="min-w-0">
+                          <span className="block text-sm font-bold leading-tight truncate">
+                            {L(item.en, item.ne)}
+                          </span>
+                          <span className="block text-[11px] text-slate-400 truncate mt-0.5">
+                            {L(item.subEn, item.subNe)}
+                          </span>
+                        </span>
+                      </span>
+                      {item.badge > 0 && (
+                        <span
+                          className={`badge badge-sm font-bold tabular-nums border-0 px-2 shrink-0 ${
+                            isActive
+                              ? 'bg-sky-400 text-[#0b1f45]'
+                              : 'bg-white/15 text-white'
+                          }`}
+                        >
+                          {num(item.badge)}
+                        </span>
+                      )}
+                    </button>
+                  );
+                })}
+              </div>
+            )}
+          </nav>
+        );
+      })()}
     </header>
   );
 }

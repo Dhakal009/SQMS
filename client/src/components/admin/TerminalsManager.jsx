@@ -17,6 +17,15 @@ export default function TerminalsManager({
   const [avgDuration, setAvgDuration] = useState(
     activeDeptData?.estimatedWaitMinutesPerPerson || 4
   );
+  const [onlineBookingEnabled, setOnlineBookingEnabled] = useState(
+    activeDeptData?.onlineBookingEnabled !== false
+  );
+  const [dailyOnlineQuota, setDailyOnlineQuota] = useState(
+    activeDeptData?.dailyOnlineQuota ?? 50
+  );
+  const [arrivalBufferMinutes, setArrivalBufferMinutes] = useState(
+    activeDeptData?.arrivalBufferMinutes ?? 10
+  );
   const [deskStatus, setDeskStatus] = useState('OPEN');
   const [deskNoticeEn, setDeskNoticeEn] = useState(activeDeptData?.activeNotice?.en || '');
   const [deskNoticeNe, setDeskNoticeNe] = useState(activeDeptData?.activeNotice?.ne || '');
@@ -25,6 +34,9 @@ export default function TerminalsManager({
 
   useEffect(() => {
     setAvgDuration(activeDeptData?.estimatedWaitMinutesPerPerson || 4);
+    setOnlineBookingEnabled(activeDeptData?.onlineBookingEnabled !== false);
+    setDailyOnlineQuota(activeDeptData?.dailyOnlineQuota ?? 50);
+    setArrivalBufferMinutes(activeDeptData?.arrivalBufferMinutes ?? 10);
     setDeskNoticeEn(activeDeptData?.activeNotice?.en ?? '');
     setDeskNoticeNe(activeDeptData?.activeNotice?.ne ?? '');
     const primary = (activeDeptData?.counters || []).find(
@@ -37,6 +49,9 @@ export default function TerminalsManager({
     department,
     primaryCounter,
     activeDeptData?.estimatedWaitMinutesPerPerson,
+    activeDeptData?.onlineBookingEnabled,
+    activeDeptData?.dailyOnlineQuota,
+    activeDeptData?.arrivalBufferMinutes,
     activeDeptData?.activeNotice?.en,
     activeDeptData?.activeNotice?.ne,
     activeDeptData?.counters
@@ -99,6 +114,9 @@ export default function TerminalsManager({
     try {
       const updated = await api.patch(`/departments/${department}/settings`, {
         estimatedWaitMinutesPerPerson: Number(avgDuration) || 4,
+        onlineBookingEnabled,
+        dailyOnlineQuota: Math.max(0, Number(dailyOnlineQuota) || 0),
+        arrivalBufferMinutes: Math.max(0, Math.min(60, Number(arrivalBufferMinutes) || 0)),
         deskStatus,
         counterNumber: primaryCounter,
         activeNotice: {
@@ -247,6 +265,49 @@ export default function TerminalsManager({
                   { value: 'ON_BREAK', label: L('Short Break (विश्राम)', 'विश्राम') },
                   { value: 'CLOSED', label: L('Closed (बन्द)', 'बन्द') }
                 ]}
+              />
+            </div>
+          </div>
+
+          {/* Online Booking & Daily Quota Controls */}
+          <div className="p-3.5 rounded-xl bg-base-200/50 border border-base-300/80 grid grid-cols-1 sm:grid-cols-3 gap-3.5 items-end">
+            <label className="flex items-center justify-between gap-3 h-10 px-3 rounded-xl bg-base-100 border border-base-300 cursor-pointer">
+              <span className="text-xs font-semibold text-base-content">
+                {L('Online Booking', 'अनलाइन बुकिङ')}
+              </span>
+              <input
+                type="checkbox"
+                checked={onlineBookingEnabled}
+                onChange={(e) => setOnlineBookingEnabled(e.target.checked)}
+                className="toggle toggle-sm toggle-primary"
+              />
+            </label>
+
+            <div>
+              <label className="block text-xs font-semibold text-base-content/75 mb-1.5">
+                {L('Daily Online Quota (0 = Unlimited)', 'दैनिक अनलाइन कोटा (० = असीमित)')}
+              </label>
+              <input
+                type="number"
+                min="0"
+                max="500"
+                value={dailyOnlineQuota}
+                onChange={(e) => setDailyOnlineQuota(e.target.value)}
+                className="input input-sm h-10 w-full bg-base-100 border-base-300 rounded-xl text-sm tabular-nums"
+              />
+            </div>
+
+            <div>
+              <label className="block text-xs font-semibold text-base-content/75 mb-1.5">
+                {L('Arrival Buffer (minutes before turn)', 'आगमन बफर (पालो अघिको मिनेट)')}
+              </label>
+              <input
+                type="number"
+                min="0"
+                max="60"
+                value={arrivalBufferMinutes}
+                onChange={(e) => setArrivalBufferMinutes(e.target.value)}
+                className="input input-sm h-10 w-full bg-base-100 border-base-300 rounded-xl text-sm tabular-nums"
               />
             </div>
           </div>

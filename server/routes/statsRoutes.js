@@ -3,6 +3,7 @@ const AuditLog = require('../models/AuditLog');
 const Department = require('../models/Department');
 const Inquiry = require('../models/Inquiry');
 const Token = require('../models/Token');
+const Payment = require('../models/Payment');
 const { protect, requireDepartmentAccess } = require('../middleware/auth');
 
 const router = express.Router();
@@ -40,7 +41,7 @@ router.get(
       endOfToday.setDate(endOfToday.getDate() + 1);
       const tzOffset = getLocalTzOffsetString(startOfToday);
 
-      const [dept, aggResult, pendingQueries, answeredQueries] = await Promise.all([
+      const [dept, aggResult, pendingQueries, answeredQueries, paidOnlineAgg] = await Promise.all([
         Department.findOne({ code: departmentCode }),
         Token.aggregate([
           {
@@ -59,6 +60,7 @@ router.get(
                 {
                   $project: {
                     status: 1,
+                    source: { $ifNull: ['$source', 'WALK_IN'] },
                     waitMins: {
                       $cond: [
                         { $ne: ['$waitTimeSeconds', null] },
@@ -92,6 +94,9 @@ router.get(
                     _id: null,
                     completed: { $sum: { $cond: [{ $eq: ['$status', 'COMPLETED'] }, 1, 0] } },
                     skipped: { $sum: { $cond: [{ $eq: ['$status', 'SKIPPED'] }, 1, 0] } },
+                    cancelled: { $sum: { $cond: [{ $eq: ['$status', 'CANCELLED'] }, 1, 0] } },
+                    onlineCount: { $sum: { $cond: [{ $eq: ['$source', 'ONLINE'] }, 1, 0] } },
+                    walkInCount: { $sum: { $cond: [{ $ne: ['$source', 'ONLINE'] }, 1, 0] } },
                     avgWaitMinutes: { $avg: '$waitMins' },
                     avgServiceMinutes: { $avg: '$serviceMins' }
                   }
@@ -150,7 +155,23 @@ router.get(
           }
         ]),
         Inquiry.countDocuments({ departmentCode, status: 'PENDING' }),
-        Inquiry.countDocuments({ departmentCode, status: 'ANSWERED' })
+        Inquiry.countDocuments({ departmentCode, status: 'ANSWERED' }),
+        Payment.aggregate([
+          {
+            $match: {
+              departmentCode,
+              status: 'PAID',
+              verifiedAt: { $gte: startOfToday, $lt: endOfToday }
+            }
+          },
+          {
+            $group: {
+              _id: null,
+              totalAmount: { $sum: '$amountNpr' },
+              count: { $sum: 1 }
+            }
+          }
+        ])
       ]);
 
       const facet = aggResult?.[0] || {};
@@ -212,11 +233,18 @@ router.get(
         };
       });
 
+      const paidSummary = paidOnlineAgg?.[0] || { totalAmount: 0, count: 0 };
+
       res.json({
         departmentCode,
         totalServedToday: totalCompletedToday,
         totalCompletedToday,
         totalSkippedToday,
+        totalCancelledToday: summary.cancelled || 0,
+        onlineCount: summary.onlineCount || 0,
+        walkInCount: summary.walkInCount || 0,
+        paidCountToday: paidSummary.count || 0,
+        paidTotalNprToday: paidSummary.totalAmount || 0,
         avgWaitMinutes,
         avgServiceMinutes,
         targetServiceMinutes: dept?.estimatedWaitMinutesPerPerson || 4,

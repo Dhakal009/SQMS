@@ -54,8 +54,52 @@
 
 @custom-variant dark (&:where([data-theme=dark], [data-theme=dark] *));
 
+html {
+  font-size: 15.5px;
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+  overflow-x: clip;
+}
+
+/* Consistent 100% zoom scaling across compact laptops, standard laptops & desktop monitors */
+@media (min-width: 1024px) and (max-width: 1365px) {
+  html {
+    font-size: 15px;
+  }
+}
+
+@media (min-width: 1366px) and (max-width: 1599px) {
+  html {
+    font-size: 15.5px;
+  }
+}
+
+@media (min-width: 1600px) and (max-width: 1919px) {
+  html {
+    font-size: 16.5px;
+  }
+}
+
+@media (min-width: 1920px) {
+  html {
+    font-size: 17px;
+  }
+}
+
 body {
   font-family: 'Noto Sans', 'Noto Sans Devanagari', system-ui, sans-serif;
+  overflow-x: clip;
+}
+
+/* Hide clunky native number input spinner arrows across browsers */
+input[type='number']::-webkit-outer-spin-button,
+input[type='number']::-webkit-inner-spin-button {
+  -webkit-appearance: none;
+  margin: 0;
+}
+input[type='number'] {
+  -moz-appearance: textfield;
+  appearance: textfield;
 }
 
 /* Force native / base-select pickers to always open downwards */
@@ -118,6 +162,29 @@ html.a11y-noanim *, html.a11y-noanim *::before, html.a11y-noanim *::after {
   100% {
     transform: scaleX(0);
   }
+}
+
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+
+@keyframes sqmsNavItemIn {
+  0% {
+    opacity: 0;
+    transform: translate3d(-8px, 0, 0);
+  }
+  100% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+.animate-nav-item {
+  animation: sqmsNavItemIn 0.18s ease-out both;
 }
 
 .animate-toast-in {
