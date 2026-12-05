@@ -1,5 +1,15 @@
 import React, { useState, useEffect } from 'react';
-import { Save, Loader2, Plus, Trash2, RotateCcw } from 'lucide-react';
+import {
+  Save,
+  Loader2,
+  Plus,
+  Trash2,
+  RotateCcw,
+  Layers,
+  FileText,
+  Clock,
+  Banknote
+} from 'lucide-react';
 import { api } from '../../services/api.js';
 import { useLanguage } from '../../context/LanguageContext.jsx';
 import SelectDropdown from '../common/SelectDropdown.jsx';
@@ -131,154 +141,79 @@ export default function RequirementEditor({
     { value: 'VERIFY', label: L('Verify at DAO', 'कार्यालयमा पुष्टि') }
   ];
 
-  return (
-    <div className="card bg-base-100 border border-base-300 rounded-2xl shadow-xs overflow-visible">
-      <div className="grid grid-cols-1 lg:grid-cols-12 lg:divide-x divide-base-300">
-        {/* Left: Minimal Category Sidebar */}
-        <aside className="lg:col-span-4 border-b lg:border-b-0 border-base-300">
-          <div className="px-5 py-3.5 border-b border-base-300/80 text-[11px] font-bold uppercase text-base-content/55">
-            {department === 'nid'
-              ? L('NID Categories', 'एनआईडी श्रेणीहरू')
-              : L('Citizenship Categories', 'नागरिकता श्रेणीहरू')}
-          </div>
-          <div className="p-2 space-y-0.5">
-            {filteredReqs.map((item) => {
-              const isSelected = activeItem?.categoryKey === item.categoryKey;
-              return (
-                <button
-                  key={item.categoryKey}
-                  type="button"
-                  onClick={() => setSelectedKey(item.categoryKey)}
-                  className={`w-full px-3.5 py-2.5 rounded-xl text-left flex items-center justify-between gap-2 transition-colors duration-150 cursor-pointer ${
-                    isSelected
-                      ? 'bg-primary/10 text-primary font-semibold'
-                      : 'hover:bg-base-200/70 text-base-content/85 font-medium'
-                  }`}
-                >
-                  <span className="text-xs sm:text-sm truncate">
-                    {isNe ? item.categoryTitle?.ne || item.categoryTitle?.en : item.categoryTitle?.en}
-                  </span>
-                  <span className="text-[11px] text-base-content/50 shrink-0 tabular-nums">
-                    {formatFeeSummary(item)}
-                  </span>
-                </button>
-              );
-            })}
-          </div>
-        </aside>
+  const categoryOptions = filteredReqs.map((item) => {
+    const title = isNe ? item.categoryTitle?.ne || item.categoryTitle?.en : item.categoryTitle?.en;
+    return {
+      value: item.categoryKey,
+      label: title,
+      badge: formatFeeSummary(item)
+    };
+  });
 
-        {/* Right: Clean Single-Category Editor */}
-        {activeItem && (
-          <form onSubmit={handleSave} className="lg:col-span-8 flex flex-col justify-between">
-            <div className="p-5 sm:p-6 space-y-6">
-              {/* Category Heading */}
-              <div className="flex items-baseline justify-between gap-3 pb-4 border-b border-base-300/75">
-                <h3 className="text-base font-bold text-base-content">
+  return (
+    <div className="space-y-4">
+      {/* Top: Category Dropdown Selector */}
+      <div className="relative z-20 card bg-base-100 border border-base-300/85 rounded-2xl shadow-xs overflow-visible">
+        <div className="p-4 sm:px-5 sm:py-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div className="flex items-center gap-2.5 shrink-0">
+            <div className="size-8 rounded-lg bg-primary/10 text-primary border border-primary/20 grid place-items-center shrink-0">
+              <Layers className="size-4" />
+            </div>
+            <div>
+              <div className="text-xs font-bold uppercase text-base-content/75 leading-tight">
+                {department === 'nid'
+                  ? L('NID Service Category', 'एनआईडी सेवा श्रेणी')
+                  : L('Citizenship Category', 'नागरिकता सेवा श्रेणी')}
+              </div>
+              <div className="text-[11px] text-base-content/50 tabular-nums mt-0.5">
+                {num(filteredReqs.length)} {L('categories available', 'श्रेणीहरू उपलब्ध')}
+              </div>
+            </div>
+          </div>
+
+          <div className="w-full sm:max-w-md">
+            <SelectDropdown
+              ariaLabel={
+                department === 'nid'
+                  ? L('Select NID Service Category', 'एनआईडी सेवा श्रेणी छनोट गर्नुहोस्')
+                  : L('Select Citizenship Category', 'नागरिकता सेवा श्रेणी छनोट गर्नुहोस्')
+              }
+              value={activeItem?.categoryKey || ''}
+              onChange={(e) => setSelectedKey(e.target.value)}
+              options={categoryOptions}
+            />
+          </div>
+        </div>
+      </div>
+
+      {/* Bottom: Full-Width Category Editor */}
+      {activeItem && (
+        <form
+          onSubmit={handleSave}
+          className="card bg-base-100 border border-base-300/85 rounded-2xl shadow-xs overflow-visible"
+        >
+          {/* Editor Header with Quick Actions */}
+          <div className="px-4 sm:px-6 py-4 border-b border-base-300/80 flex flex-wrap items-center justify-between gap-3">
+            <div className="flex items-center gap-3 min-w-0">
+              <div className="size-9 rounded-xl bg-primary/10 text-primary border border-primary/20 grid place-items-center shrink-0">
+                <FileText className="size-4.5" />
+              </div>
+              <div className="min-w-0">
+                <h3 className="text-sm sm:text-base font-bold text-base-content text-balance leading-tight">
                   {isNe ? activeItem.categoryTitle?.ne || activeItem.categoryTitle?.en : activeItem.categoryTitle?.en}
                 </h3>
-                <span className="text-xs text-base-content/50 tabular-nums">
-                  {isNe ? `${num(docsList.length)} कागजात` : `${docsList.length} documents`}
-                </span>
-              </div>
-
-              {/* Fee, Type & SLA */}
-              <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-                <div>
-                  <label className="block text-xs font-medium text-base-content/65 mb-1.5">
-                    {L('Fee', 'शुल्क')}
-                  </label>
-                  <div className="relative">
-                    <span className="absolute left-3.5 top-1/2 -translate-y-1/2 text-xs font-semibold text-base-content/45 pointer-events-none select-none">
-                      {L('NPR', 'रु.')}
-                    </span>
-                    <input
-                      type="number"
-                      inputMode="numeric"
-                      min="0"
-                      value={feeInput}
-                      onChange={(e) => setFeeInput(e.target.value)}
-                      placeholder="0"
-                      className="input h-10 w-full pl-12 pr-3.5 bg-base-100 border border-base-300 rounded-xl text-sm font-semibold tabular-nums focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/15 transition-all"
-                    />
-                  </div>
-                </div>
-
-                <div>
-                  <label className="block text-xs font-medium text-base-content/65 mb-1.5">
-                    {L('Fee Type', 'शुल्क प्रकार')}
-                  </label>
-                  <SelectDropdown
-                    ariaLabel={L('Fee Type', 'शुल्क प्रकार')}
-                    value={feeTypeInput}
-                    onChange={(e) => setFeeTypeInput(e.target.value)}
-                    options={feeTypeOptions}
-                  />
-                </div>
-
-                <div>
-                  <label className="block text-xs font-medium text-base-content/65 mb-1.5">
-                    {L('Turnaround SLA', 'सेवा अवधि')}
-                  </label>
-                  <input
-                    type="text"
-                    value={slaInput}
-                    onChange={(e) => setSlaInput(e.target.value)}
-                    placeholder="Same Day"
-                    className="input h-10 w-full bg-base-100 border border-base-300 rounded-xl text-sm focus:border-primary focus:outline-none"
-                  />
-                </div>
-              </div>
-
-              {/* Clean Required Documents List */}
-              <div className="space-y-2.5">
-                <div className="flex items-center justify-between gap-2">
-                  <label className="text-xs font-medium text-base-content/65">
-                    {L('Required Documents', 'आवश्यक कागजातहरू')}
-                  </label>
-                  <button
-                    type="button"
-                    onClick={handleAddDoc}
-                    className="inline-flex items-center gap-1 text-xs font-semibold text-primary hover:opacity-80 transition-opacity cursor-pointer"
-                  >
-                    <Plus className="size-3.5" />
-                    <span>{L('Add item', 'थप्नुहोस्')}</span>
-                  </button>
-                </div>
-
-                <div className="space-y-2">
-                  {docsList.map((doc, idx) => (
-                    <div key={doc.id || idx} className="group flex items-center gap-2.5">
-                      <span className="w-5 text-right text-xs font-medium text-base-content/40 shrink-0 tabular-nums">
-                        {num(idx + 1)}.
-                      </span>
-                      <input
-                        type="text"
-                        value={isNe ? doc.ne : doc.en}
-                        onChange={(e) => handleDocChange(idx, e.target.value)}
-                        placeholder={L('Document name...', 'कागजातको नाम...')}
-                        className="input h-9.5 flex-1 bg-base-100 border border-base-300/90 rounded-lg text-sm focus:border-primary focus:outline-none"
-                      />
-                      <button
-                        type="button"
-                        onClick={() => handleRemoveDoc(idx)}
-                        aria-label={L('Remove document', 'हटाउनुहोस्')}
-                        className="size-9 grid place-items-center rounded-lg text-base-content/35 hover:text-red-500 hover:bg-red-500/10 transition-colors shrink-0 cursor-pointer"
-                      >
-                        <Trash2 className="size-4" />
-                      </button>
-                    </div>
-                  ))}
-                </div>
+                <p className="text-xs text-base-content/55 mt-0.5 tabular-nums">
+                  {isNe ? `${num(docsList.length)} आवश्यक कागजात` : `${docsList.length} required documents`}
+                </p>
               </div>
             </div>
 
-            {/* Minimal Footer */}
-            <div className="px-5 sm:px-6 py-3.5 border-t border-base-300/80 flex items-center justify-end gap-2.5">
+            <div className="flex items-center gap-2 shrink-0">
               <button
                 type="button"
                 disabled={saving}
                 onClick={handleReset}
-                className="btn btn-sm h-9 px-3.5 bg-transparent hover:bg-base-200 border border-base-300 text-base-content/75 rounded-lg text-xs font-medium gap-1.5"
+                className="btn btn-sm h-9 px-3 bg-base-100 hover:bg-base-200 border border-base-300 text-base-content/75 rounded-xl text-xs font-semibold gap-1.5"
               >
                 <RotateCcw className="size-3.5" />
                 <span>{L('Reset', 'रिसेट')}</span>
@@ -287,15 +222,153 @@ export default function RequirementEditor({
               <button
                 type="submit"
                 disabled={saving}
-                className="btn btn-sm h-9 px-4 btn-primary rounded-lg font-semibold text-xs gap-1.5"
+                className="btn btn-sm h-9 px-4 btn-primary rounded-xl font-semibold text-xs gap-1.5"
               >
                 {saving ? <Loader2 className="size-3.5 animate-spin" /> : <Save className="size-3.5" />}
                 <span>{L('Save Changes', 'सुरक्षित गर्नुहोस्')}</span>
               </button>
             </div>
-          </form>
-        )}
-      </div>
+          </div>
+
+          <div className="p-4 sm:p-6 space-y-6">
+            {/* Fee, Type & SLA */}
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+              <div>
+                <label className="flex items-center gap-1.5 text-xs font-semibold text-base-content/70 mb-1.5">
+                  <Banknote className="size-3.5 text-base-content/50" />
+                  <span>{L('Fee Amount', 'शुल्क रकम')}</span>
+                </label>
+                <div className="flex items-center h-10 px-3 bg-base-100 border border-base-300 rounded-xl focus-within:border-primary focus-within:ring-2 focus-within:ring-primary/15 transition-all">
+                  <span className="text-xs font-semibold text-base-content/55 pr-2.5 mr-2.5 border-r border-base-300 select-none shrink-0">
+                    {L('NPR', 'रु.')}
+                  </span>
+                  <input
+                    type="number"
+                    inputMode="numeric"
+                    min="0"
+                    value={feeInput}
+                    onChange={(e) => setFeeInput(e.target.value)}
+                    placeholder="0"
+                    className="w-full min-w-0 bg-transparent text-sm font-semibold tabular-nums focus:outline-none"
+                  />
+                </div>
+              </div>
+
+              <div>
+                <label className="block text-xs font-semibold text-base-content/70 mb-1.5">
+                  {L('Fee Type', 'शुल्क प्रकार')}
+                </label>
+                <SelectDropdown
+                  ariaLabel={L('Fee Type', 'शुल्क प्रकार')}
+                  value={feeTypeInput}
+                  onChange={(e) => setFeeTypeInput(e.target.value)}
+                  options={feeTypeOptions}
+                />
+              </div>
+
+              <div>
+                <label className="flex items-center gap-1.5 text-xs font-semibold text-base-content/70 mb-1.5">
+                  <Clock className="size-3.5 text-base-content/50" />
+                  <span>{L('Turnaround SLA', 'सेवा अवधि')}</span>
+                </label>
+                <input
+                  type="text"
+                  value={slaInput}
+                  onChange={(e) => setSlaInput(e.target.value)}
+                  placeholder="Same Day"
+                  className="input h-10 w-full bg-base-100 border border-base-300 rounded-xl text-sm focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/15 transition-all"
+                />
+              </div>
+            </div>
+
+            {/* Full-Width Required Documents List */}
+            <div className="space-y-3 pt-2 border-t border-base-300/70">
+              <div className="flex items-center justify-between gap-2">
+                <label className="text-xs font-semibold text-base-content/75">
+                  {L('Required Documents', 'आवश्यक कागजातहरू')}
+                </label>
+                <button
+                  type="button"
+                  onClick={handleAddDoc}
+                  className="btn btn-xs h-8 px-3 btn-soft btn-primary border border-primary/25 rounded-lg font-semibold gap-1.5"
+                >
+                  <Plus className="size-3.5" />
+                  <span>{L('Add Document', 'कागजात थप्नुहोस्')}</span>
+                </button>
+              </div>
+
+              {docsList.length === 0 ? (
+                <div className="text-center py-8 rounded-xl border border-dashed border-base-300 space-y-2">
+                  <p className="text-xs text-base-content/55">
+                    {L('No required documents listed for this category yet.', 'यस श्रेणीका लागि अझै कागजात थपिएको छैन।')}
+                  </p>
+                  <button
+                    type="button"
+                    onClick={handleAddDoc}
+                    className="btn btn-xs btn-soft btn-primary border border-primary/25 rounded-lg font-semibold gap-1"
+                  >
+                    <Plus className="size-3.5" />
+                    <span>{L('Add First Document', 'पहिलो कागजात थप्नुहोस्')}</span>
+                  </button>
+                </div>
+              ) : (
+                <div className="space-y-2.5">
+                  {docsList.map((doc, idx) => (
+                    <div key={doc.id || idx} className="group flex items-center gap-2.5">
+                      <span className="size-8 rounded-lg bg-base-200/80 border border-base-300/70 grid place-items-center text-xs font-semibold text-base-content/60 shrink-0 tabular-nums">
+                        {num(idx + 1)}
+                      </span>
+                      <input
+                        type="text"
+                        value={isNe ? doc.ne : doc.en}
+                        onChange={(e) => handleDocChange(idx, e.target.value)}
+                        placeholder={L('Enter required document description...', 'आवश्यक कागजातको विवरण लेख्नुहोस्...')}
+                        className="input h-10 flex-1 min-w-0 bg-base-100 border border-base-300/90 rounded-xl text-sm focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/15 transition-all"
+                      />
+                      <button
+                        type="button"
+                        onClick={() => handleRemoveDoc(idx)}
+                        aria-label={L('Remove document', 'हटाउनुहोस्')}
+                        className="size-9 grid place-items-center rounded-xl text-base-content/40 hover:text-red-500 hover:bg-red-500/10 border border-transparent hover:border-red-500/20 transition-colors shrink-0 cursor-pointer"
+                      >
+                        <Trash2 className="size-4" />
+                      </button>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
+          </div>
+
+          {/* Clean Footer (left-aligned actions avoid overlap with bottom-right floating accessibility button) */}
+          <div className="px-4 sm:px-6 py-3.5 border-t border-base-300/80 flex flex-wrap items-center justify-between gap-3">
+            <div className="flex items-center gap-2">
+              <button
+                type="submit"
+                disabled={saving}
+                className="btn btn-sm h-9 px-4 btn-primary rounded-xl font-semibold text-xs gap-1.5"
+              >
+                {saving ? <Loader2 className="size-3.5 animate-spin" /> : <Save className="size-3.5" />}
+                <span>{L('Save Changes', 'सुरक्षित गर्नुहोस्')}</span>
+              </button>
+
+              <button
+                type="button"
+                disabled={saving}
+                onClick={handleReset}
+                className="btn btn-sm h-9 px-3.5 bg-base-100 hover:bg-base-200 border border-base-300 text-base-content/75 rounded-xl text-xs font-semibold gap-1.5"
+              >
+                <RotateCcw className="size-3.5" />
+                <span>{L('Reset', 'रिसेट')}</span>
+              </button>
+            </div>
+
+            <span className="text-[11px] text-base-content/50 pr-14 sm:pr-16">
+              {L('Changes sync immediately to the Citizen Portal checklist.', 'परिवर्तनहरू नागरिक पोर्टलमा तुरुन्तै अद्यावधिक हुन्छन्।')}
+            </span>
+          </div>
+        </form>
+      )}
     </div>
   );
 }

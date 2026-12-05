@@ -11,12 +11,12 @@ export const OFFICE_INFO = {
     provinceNe: 'बागमती प्रदेश, नेपाल'
   },
   hours: {
-    mainEn: '10:00 AM – 5:00 PM',
-    mainNe: 'बिहान १०:०० – साँझ ५:००',
-    subEn: 'Sun–Thu: 5 PM · Fri: 3 PM',
-    subNe: 'आइत–बिही: ५ बजे · शुक्र: ३ बजे',
-    shortEn: '10:00 AM – 5:00 PM',
-    shortNe: 'बिहान १०:०० – साँझ ५:००',
+    mainEn: '10:00 AM – 5:00 PM (Summer) / 4:00 PM (Winter)',
+    mainNe: 'बिहान १०:०० – ५:०० (गर्मी) / ४:०० (हिउँद)',
+    subEn: 'Summer: 5 PM · Winter: 4 PM · Fri: 3 PM',
+    subNe: 'गर्मी: ५ बजे · हिउँद: ४ बजे · शुक्र: ३ बजे',
+    shortEn: '10:00 AM – 4/5 PM',
+    shortNe: 'बिहान १०:०० – ४/५ बजे',
     fridayCutoffEn: '3:00 PM',
     fridayCutoffNe: '३:०० बजे',
     nidCutoffEn: '3:00 PM',

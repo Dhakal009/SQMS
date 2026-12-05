@@ -6,6 +6,7 @@ const AuditLog = require('../models/AuditLog');
 const Requirement = require('../models/Requirement');
 const { protect, requireDepartmentAccess } = require('../middleware/auth');
 const { sanitizePublicToken } = require('../utils/queueHelpers');
+const { expireStaleOnlineTokens } = require('../utils/ticketExpiry');
 
 const router = express.Router();
 
@@ -52,6 +53,8 @@ router.get('/config', (req, res) => {
 // POST /api/payments/initiate - Generate official eSewa ePay v2 signed form payload
 router.post('/initiate', async (req, res) => {
   try {
+    await expireStaleOnlineTokens(req.app.get('io'));
+
     const { tokenId, bookingCode, category, departmentCode, payerName, payerPhone, preferredMode } = req.body;
     const cfg = getEsewaConfig();
 

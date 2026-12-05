@@ -11,9 +11,9 @@ export default function LanguageToggle() {
       onClick={toggleLang}
       title="Switch Language (ENG / NEP)"
       aria-label="Switch language"
-      className="inline-flex items-center gap-1.5 h-8 px-3 rounded-full hover:bg-white/15 text-xs font-semibold text-slate-100 hover:text-white transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400 cursor-pointer"
+      className="inline-flex items-center gap-1.5 h-8 px-3 rounded-full hover:bg-base-200 text-xs font-semibold text-base-content transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/50 cursor-pointer"
     >
-      <Globe className="size-3.5 text-sky-300" />
+      <Globe className="size-3.5 text-primary" />
       <span>{isNe ? 'NEP' : 'ENG'}</span>
     </button>
   );

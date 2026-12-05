@@ -55,22 +55,22 @@ function formatDepartment(dept, overrides = {}) {
 
 async function enrichDepartmentTelemetry(dept) {
   const dayKey = getKathmanduDayKey();
-  const [onlineBookedToday, cancelledAheadCount] = await Promise.all([
+  const [onlineBookedToday, inactiveAheadCount] = await Promise.all([
     Token.countDocuments({
       departmentCode: dept.code,
       dayKey,
       source: 'ONLINE',
-      status: { $ne: 'CANCELLED' }
+      status: { $nin: ['CANCELLED', 'EXPIRED'] }
     }),
     Token.countDocuments({
       departmentCode: dept.code,
       dayKey,
-      status: 'CANCELLED',
+      status: { $in: ['CANCELLED', 'EXPIRED'] },
       tokenNumber: { $gt: dept.currentServingToken, $lte: dept.latestIssuedToken }
     })
   ]);
   const rawWaiting = Math.max(0, dept.latestIssuedToken - dept.currentServingToken);
-  const waiting = Math.max(0, rawWaiting - cancelledAheadCount);
+  const waiting = Math.max(0, rawWaiting - inactiveAheadCount);
   return formatDepartment(dept, { onlineBookedToday, waiting });
 }
 

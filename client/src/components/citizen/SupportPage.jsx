@@ -37,7 +37,7 @@ function CopyButton({ value, label }) {
   );
 }
 
-export default function SupportPage({ onNavigate, onOpenChatbot, notices, inquiry, noticesCount = 0 }) {
+export default function SupportPage({ onNavigate, onOpenChatbot, inquiry, noticesCount = 0 }) {
   const { L } = useLanguage();
   const [openFaq, setOpenFaq] = useState(0);
 
@@ -118,8 +118,8 @@ export default function SupportPage({ onNavigate, onOpenChatbot, notices, inquir
     {
       icon: Megaphone,
       title: L('Official Notices', 'आधिकारिक सूचना'),
-      desc: noticesCount ? L(`${noticesCount} active circular(s)`, `${noticesCount} सक्रिय परिपत्र`) : L('Latest circulars.', 'पछिल्ला परिपत्र।'),
-      onClick: () => document.getElementById('support-notices')?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+      desc: noticesCount ? L(`${noticesCount} unread circular(s)`, `${noticesCount} नपढिएको परिपत्र`) : L('View official circulars.', 'आधिकारिक परिपत्र हेर्नुहोस्।'),
+      onClick: () => onNavigate?.('notices')
     },
     {
       icon: Ticket,
@@ -244,11 +244,6 @@ export default function SupportPage({ onNavigate, onOpenChatbot, notices, inquir
           </div>
         </div>
       </div>
-
-      {/* Official notices */}
-      <section id="support-notices" className="scroll-mt-24">
-        {notices}
-      </section>
 
       {/* FAQ + Public inquiry: equal-height columns */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-5 items-stretch">

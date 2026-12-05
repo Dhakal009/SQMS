@@ -5,7 +5,7 @@
   "main": "server.js",
   "type": "commonjs",
   "scripts": {
-    "dev": "node --watch-path=server.js --watch-path=config --watch-path=middleware --watch-path=models --watch-path=routes --watch-path=seed server.js",
+    "dev": "node --watch-path=server.js --watch-path=config --watch-path=middleware --watch-path=models --watch-path=routes --watch-path=seed --watch-path=utils server.js",
     "start": "node server.js",
     "seed": "node seed/seedData.js"
   },

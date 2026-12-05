@@ -11,6 +11,7 @@ import {
   Radio,
   Ticket,
   FileText,
+  Download,
   BellRing,
   Menu,
   X
@@ -73,7 +74,7 @@ export default function Header({
   return (
     <header id="siteHeader" className="sticky top-0 z-40 shadow-sm">
       {/* ---------------- Unified Masthead ---------------- */}
-      <div className="bg-gradient-to-r from-[#0b1f45] to-[#132a5c] text-white">
+      <div className="bg-base-200 text-base-content border-b border-base-300/70">
         <div className="max-w-[1600px] mx-auto px-3 sm:px-5 lg:px-6 py-2.5 sm:py-3.5 flex flex-wrap sm:flex-nowrap items-center gap-x-3 gap-y-2 sm:gap-4">
           {/* Emblem + office */}
           <div
@@ -90,7 +91,7 @@ export default function Header({
               !isAdminView && onNavigateCitizen ? 'cursor-pointer group' : ''
             }`}
           >
-            <div className="size-10 sm:size-12 rounded-full bg-white p-1.5 shrink-0 grid place-items-center ring-2 ring-white/20 shadow-md group-hover:ring-white/40 transition-all">
+            <div className="size-10 sm:size-12 rounded-full bg-white p-1.5 shrink-0 grid place-items-center ring-1 ring-base-300 shadow-xs group-hover:ring-primary/40 transition-all">
               {lowBandwidth ? (
                 <Landmark className="size-6 sm:size-8 text-[#0b1f45]" aria-hidden="true" />
               ) : (
@@ -102,16 +103,14 @@ export default function Header({
               )}
             </div>
 
-            <span aria-hidden="true" className="hidden sm:block h-12 w-px bg-white/15" />
-
             <div className="min-w-0">
-              <div className="text-xs sm:text-[13px] text-slate-300 font-medium leading-tight sm:truncate">
+              <div className="text-xs sm:text-[13px] text-base-content/65 font-medium leading-tight sm:truncate">
                 {t('Government of Nepal · Ministry of Home Affairs')}
               </div>
-              <h1 className="m-0 mt-0.5 text-base sm:text-xl font-bold leading-snug sm:truncate">
+              <h1 className="m-0 mt-0.5 text-base sm:text-xl font-bold leading-snug text-base-content sm:truncate">
                 {t('District Administration Office, Kathmandu')}
               </h1>
-              <div className="hidden sm:block text-xs sm:text-sm mt-0.5 text-sky-300 font-medium truncate">
+              <div className="hidden sm:block text-xs sm:text-sm mt-0.5 text-primary font-medium truncate">
                 {isAdminView
                   ? t('Smart Queue Management System (e-Queue MIS)')
                   : t('Smart Queue Management System (e-Queue Citizen Portal)')}
@@ -121,7 +120,7 @@ export default function Header({
 
           {/* Live status (desktop) */}
           <div className="order-2 hidden lg:flex items-center">
-            <div className="inline-flex items-center gap-2.5 h-10 px-4 rounded-full bg-white/[0.08] border border-white/15 text-[13px] font-semibold text-slate-100">
+            <div className="inline-flex items-center gap-2.5 h-10 px-4 rounded-full bg-base-100 border border-base-300 text-[13px] font-semibold text-base-content">
               <span className={`status ${connected ? 'status-success' : 'status-warning'} status-xs`}></span>
               <span>
                 {!connected
@@ -134,8 +133,8 @@ export default function Header({
           </div>
 
           {/* Controls: second row on mobile (system name + toggles) */}
-          <div className="order-3 basis-full sm:basis-auto flex items-center justify-between sm:justify-end gap-3 sm:gap-2 pt-2.5 sm:pt-0 border-t border-white/10 sm:border-0 shrink-0">
-            <div className="sm:hidden flex items-start gap-2 min-w-0 text-[11px] leading-snug text-sky-300 font-medium">
+          <div className="order-3 basis-full sm:basis-auto flex items-center justify-between sm:justify-end gap-3 sm:gap-2 pt-2.5 sm:pt-0 border-t border-base-300/70 sm:border-0 shrink-0">
+            <div className="sm:hidden flex items-start gap-2 min-w-0 text-[11px] leading-snug text-primary font-medium">
               <span className={`status ${connected ? 'status-success' : 'status-warning'} status-xs mt-[5px] shrink-0`}></span>
               <span className="min-w-0">
                 {!connected
@@ -147,9 +146,9 @@ export default function Header({
             </div>
 
             <div className="flex items-center gap-2.5 shrink-0">
-              <div className="inline-flex items-center h-10 p-1 gap-0.5 rounded-full bg-white/[0.08] border border-white/15">
+              <div className="inline-flex items-center h-10 p-1 gap-0.5 rounded-full bg-base-100 border border-base-300">
                 <LanguageToggle />
-                <span aria-hidden="true" className="h-4 w-px bg-white/15" />
+                <span aria-hidden="true" className="h-4 w-px bg-base-300" />
                 <ThemeToggle />
               </div>
 
@@ -161,16 +160,16 @@ export default function Header({
                     aria-haspopup="menu"
                     aria-expanded={profileOpen}
                     aria-label={L('Officer Profile', 'अधिकृत प्रोफाइल')}
-                    className={`inline-flex items-center justify-center gap-2 h-10 px-2.5 sm:px-3 rounded-full bg-white/[0.08] hover:bg-white/[0.15] border text-white transition-all duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400 cursor-pointer ${
-                      profileOpen ? 'border-white/35 bg-white/[0.15]' : 'border-white/15'
+                    className={`inline-flex items-center justify-center gap-2 h-10 px-2.5 sm:px-3 rounded-full bg-base-100 hover:bg-base-300/60 border text-base-content transition-all duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/50 cursor-pointer ${
+                      profileOpen ? 'border-primary/50 bg-base-300/60' : 'border-base-300'
                     }`}
                   >
-                    <span className="relative size-6 rounded-full bg-white/15 grid place-items-center shrink-0">
-                      <User className="size-3.5 text-white" strokeWidth={2.2} />
-                      <span className="absolute -bottom-0.5 -right-0.5 size-2 rounded-full bg-emerald-400 ring-2 ring-[#0f2450]" />
+                    <span className="relative size-6 rounded-full bg-primary/12 grid place-items-center shrink-0">
+                      <User className="size-3.5 text-primary" strokeWidth={2.2} />
+                      <span className="absolute -bottom-0.5 -right-0.5 size-2 rounded-full bg-emerald-500 ring-2 ring-base-100" />
                     </span>
                     <ChevronDown
-                      className={`size-3.5 text-slate-300 transition-transform duration-200 ${
+                      className={`size-3.5 text-base-content/60 transition-transform duration-200 ${
                         profileOpen ? 'rotate-180' : ''
                       }`}
                     />
@@ -321,13 +320,29 @@ export default function Header({
             subNe: 'आवश्यक कागजात र इसेवा शुल्क'
           },
           {
+            key: 'downloads',
+            icon: Download,
+            en: 'Downloads',
+            ne: 'डाउनलोड',
+            subEn: 'Tickets, receipts & forms',
+            subNe: 'टोकन, रसिद र फारमहरू'
+          },
+          {
+            key: 'notices',
+            icon: BellRing,
+            en: 'Notices',
+            ne: 'सूचनाहरू',
+            subEn: 'Official circulars & alerts',
+            subNe: 'आधिकारिक परिपत्र र सूचना',
+            badge: noticesCount
+          },
+          {
             key: 'support',
             icon: LifeBuoy,
-            en: 'Support & Notices',
-            ne: 'सहयोग र सूचना',
-            subEn: 'Help, notices & Q&A',
-            subNe: 'सहयोग, सूचना र प्रश्नोत्तर',
-            badge: noticesCount
+            en: 'Support',
+            ne: 'सहयोग',
+            subEn: 'Help, FAQ & Q&A',
+            subNe: 'सहयोग, प्रश्नोत्तर र सोधपुछ'
           }
         ];
         const currentItem = navItems.find((i) => i.key === activeNav) || navItems[0];
@@ -336,9 +351,9 @@ export default function Header({
           <nav
             ref={mobileNavRef}
             aria-label={L('Citizen Portal Navigation', 'नागरिक पोर्टल नेभिगेसन')}
-            className="bg-gradient-to-r from-[#0b1f45] to-[#132a5c] text-white relative"
+            className="bg-base-100 text-base-content border-b border-base-300/80 relative"
           >
-            <div className="max-w-[1600px] mx-auto px-3 sm:px-5 lg:px-6 border-t border-white/10">
+            <div className="max-w-[1600px] mx-auto px-3 sm:px-5 lg:px-6">
               {/* Desktop Navigation Bar (md+) */}
               <div className="hidden md:flex items-center justify-between gap-3 h-12.5">
                 <div className="flex items-center gap-1.5 h-full">
@@ -350,10 +365,10 @@ export default function Header({
                         type="button"
                         onClick={() => onNavigateCitizen(item.key)}
                         aria-current={isActive ? 'page' : undefined}
-                        className={`group relative inline-flex items-center gap-2 h-10 px-4 rounded-xl text-xs sm:text-[13px] whitespace-nowrap shrink-0 transition-all duration-150 ease-out active:scale-[0.97] cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400/60 focus:outline-none ${
+                        className={`group relative inline-flex items-center gap-2 h-10 px-4 rounded-xl text-xs sm:text-[13px] whitespace-nowrap shrink-0 transition-all duration-150 ease-out active:scale-[0.97] cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/50 focus:outline-none ${
                           isActive
-                            ? 'text-white font-bold after:absolute after:left-3 after:right-3 after:-bottom-px after:h-0.5 after:rounded-full after:bg-sky-400'
-                            : 'text-slate-300 hover:text-white font-semibold'
+                            ? 'text-primary font-bold after:absolute after:left-3 after:right-3 after:-bottom-px after:h-0.5 after:rounded-full after:bg-primary'
+                            : 'text-base-content/70 hover:text-base-content hover:bg-base-200/70 font-semibold'
                         }`}
                       >
                         <span className="transition-transform duration-150 ease-out group-hover:-translate-y-px">
@@ -363,8 +378,8 @@ export default function Header({
                           <span
                             className={`badge badge-xs font-bold tabular-nums border-0 px-1.5 transition-transform duration-150 group-hover:scale-105 ${
                               isActive
-                                ? 'bg-sky-400 text-[#0b1f45]'
-                                : 'bg-white/15 text-white'
+                                ? 'bg-primary text-primary-content'
+                                : 'bg-primary/15 text-primary'
                             }`}
                           >
                             {num(item.badge)}
@@ -381,15 +396,15 @@ export default function Header({
                     type="button"
                     onClick={() => onNavigateCitizen('queue')}
                     title={L('View Live Queue', 'प्रत्यक्ष लाम हेर्नुहोस्')}
-                    className="hidden lg:inline-flex items-center gap-2.5 h-9 pl-3 pr-2 rounded-xl bg-white/[0.08] hover:bg-white/[0.14] border border-white/15 text-xs shrink-0 transition-all duration-150 ease-out hover:-translate-y-0.5 active:scale-[0.97] cursor-pointer"
+                    className="hidden lg:inline-flex items-center gap-2.5 h-9 pl-3 pr-2 rounded-xl bg-base-200/70 hover:bg-base-200 border border-base-300 text-xs shrink-0 transition-all duration-150 ease-out hover:-translate-y-0.5 active:scale-[0.97] cursor-pointer"
                   >
-                    <span className="inline-flex items-center gap-1.5 text-slate-200 font-semibold">
+                    <span className="inline-flex items-center gap-1.5 text-base-content/80 font-semibold">
                       <span className="size-2 rounded-full bg-emerald-500 animate-pulse shrink-0" />
                       <span>
                         {activeService === 'nid' ? L('NID Serving', 'एनआईडी सेवा') : L('Now Serving', 'हाल सेवा')}
                       </span>
                     </span>
-                    <span className="px-2 py-0.5 rounded-lg bg-emerald-400/20 text-emerald-300 font-extrabold tabular-nums">
+                    <span className="px-2 py-0.5 rounded-lg bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 font-extrabold tabular-nums">
                       {tok(activeServingToken)}
                     </span>
                   </button>
@@ -400,10 +415,10 @@ export default function Header({
               <div className="flex md:hidden items-center justify-between gap-2 h-13">
                 <div className="flex items-center gap-2.5 min-w-0">
                   <div className="min-w-0">
-                    <div className="text-xs font-extrabold text-white truncate leading-tight">
+                    <div className="text-xs font-extrabold text-base-content truncate leading-tight">
                       {L(currentItem.en, currentItem.ne)}
                     </div>
-                    <div className="text-[10.5px] text-slate-300 truncate leading-tight mt-0.5">
+                    <div className="text-[10.5px] text-base-content/60 truncate leading-tight mt-0.5">
                       {L(currentItem.subEn, currentItem.subNe)}
                     </div>
                   </div>
@@ -417,7 +432,7 @@ export default function Header({
                         setMobileNavOpen(false);
                         onNavigateCitizen('queue');
                       }}
-                      className="inline-flex items-center gap-1.5 h-8 px-2.5 rounded-lg bg-emerald-400/15 border border-emerald-400/30 text-[11px] font-extrabold text-emerald-300 tabular-nums"
+                      className="inline-flex items-center gap-1.5 h-8 px-2.5 rounded-lg bg-emerald-500/12 border border-emerald-500/30 text-[11px] font-extrabold text-emerald-700 dark:text-emerald-300 tabular-nums"
                     >
                       <span className="size-1.5 rounded-full bg-emerald-500 animate-pulse" />
                       <span>{tok(activeServingToken)}</span>
@@ -430,7 +445,7 @@ export default function Header({
                     aria-expanded={mobileNavOpen}
                     aria-controls="mobileCitizenNavMenu"
                     aria-label={mobileNavOpen ? L('Close menu', 'मेनु बन्द गर्नुहोस्') : L('Open menu', 'मेनु खोल्नुहोस्')}
-                    className="btn btn-sm h-9 w-9 p-0 bg-white/[0.08] hover:bg-white/[0.15] border border-white/15 rounded-xl text-white transition-transform duration-150 active:scale-90"
+                    className="btn btn-sm h-9 w-9 p-0 bg-base-200 hover:bg-base-300/70 border border-base-300 rounded-xl text-base-content transition-transform duration-150 active:scale-90"
                   >
                     <span
                       className={`inline-flex transition-transform duration-200 ease-out ${
@@ -448,7 +463,7 @@ export default function Header({
             {mobileNavOpen && (
               <div
                 id="mobileCitizenNavMenu"
-                className="md:hidden border-t border-white/10 bg-[#0b1f45] shadow-xl px-4 py-3 space-y-1.5 animate-dropdown-in"
+                className="md:hidden border-t border-base-300/80 bg-base-100 shadow-xl px-4 py-3 space-y-1.5 animate-dropdown-in"
               >
                 {navItems.map((item, idx) => {
                   const isActive = activeNav === item.key;
@@ -464,8 +479,8 @@ export default function Header({
                       aria-current={isActive ? 'page' : undefined}
                       className={`animate-nav-item group w-full flex items-center justify-between gap-3 p-2.5 rounded-xl text-left transition-all duration-150 ease-out active:scale-[0.98] cursor-pointer ${
                         isActive
-                          ? 'text-white'
-                          : 'text-slate-300 hover:text-white'
+                          ? 'bg-primary/10 text-primary'
+                          : 'text-base-content/80 hover:bg-base-200/70 hover:text-base-content'
                       }`}
                     >
                       <span className="flex items-center gap-3 min-w-0">
@@ -473,7 +488,7 @@ export default function Header({
                           <span className="block text-sm font-bold leading-tight truncate">
                             {L(item.en, item.ne)}
                           </span>
-                          <span className="block text-[11px] text-slate-400 truncate mt-0.5">
+                          <span className="block text-[11px] text-base-content/55 truncate mt-0.5">
                             {L(item.subEn, item.subNe)}
                           </span>
                         </span>
@@ -482,8 +497,8 @@ export default function Header({
                         <span
                           className={`badge badge-sm font-bold tabular-nums border-0 px-2 shrink-0 ${
                             isActive
-                              ? 'bg-sky-400 text-[#0b1f45]'
-                              : 'bg-white/15 text-white'
+                              ? 'bg-primary text-primary-content'
+                              : 'bg-primary/15 text-primary'
                           }`}
                         >
                           {num(item.badge)}

@@ -16,6 +16,7 @@ const auditLogSchema = new mongoose.Schema({
       'BOOK_ONLINE',
       'CHECK_IN',
       'CANCEL_TOKEN',
+      'EXPIRE_TOKEN',
       'PAYMENT_VERIFIED',
       'COMPLETE_TOKEN',
       'SKIP_TOKEN',

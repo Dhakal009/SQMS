@@ -10,6 +10,7 @@ const { Server } = require('socket.io');
 const connectDB = require('./config/db');
 const seedDatabase = require('./seed/seedData');
 const { JWT_SECRET } = require('./middleware/auth');
+const { startTicketExpiryScheduler } = require('./utils/ticketExpiry');
 
 // Import Express Routes
 const authRoutes = require('./routes/authRoutes');
@@ -83,6 +84,7 @@ async function startServer() {
 
   // Store io instance on Express app so route handlers can emit live events
   app.set('io', io);
+  startTicketExpiryScheduler(io);
 
   // Verify optional officer JWT on Socket.io handshake
   io.use((socket, next) => {

@@ -1,25 +1,25 @@
 import React, { useState, useEffect } from 'react';
 import {
   FileText,
-  Info,
   AlertTriangle,
   Download,
   CalendarClock,
   Banknote,
   Timer,
-  ShieldAlert,
   Wallet,
   ShieldCheck,
   Loader2,
   DoorOpen,
   Lock,
   Ticket,
-  ExternalLink
+  ExternalLink,
+  QrCode
 } from 'lucide-react';
 import { api } from '../../services/api.js';
 import { useLanguage } from '../../context/LanguageContext.jsx';
 import { OFFICE_INFO } from '../../assets/officeInfo.js';
 import { ESEWA_SANDBOX_STORAGE_KEY } from './EsewaSandboxPage.jsx';
+import { openOfficialReceiptPage } from './OfficialReceiptPage.jsx';
 
 const RECEIPTS_STORAGE_KEY = 'sqms_checklist_receipts_v1';
 const NID_PRE_ENROLLMENT_URL = 'https://enrollment.donidcr.gov.np/PreEnrollment/';
@@ -38,13 +38,6 @@ function isConditionalDoc(text = '') {
   );
 }
 
-function splitIntoPoints(text = '') {
-  return String(text || '')
-    .split(/(?<=[.।])\s+/)
-    .map((s) => s.trim())
-    .filter(Boolean);
-}
-
 export default function DocumentChecklist({
   service,
   activeChecklist,
@@ -54,7 +47,7 @@ export default function DocumentChecklist({
 }) {
   const { t, L, num, pick, isNe, tok } = useLanguage();
 
-  const [activeBookedTicket] = useState(() => {
+  const [activeBookedTicket, setActiveBookedTicket] = useState(() => {
     try {
       const saved = JSON.parse(localStorage.getItem('sqms_active_ticket_v1') || 'null');
       if (saved?._id && ['WAITING', 'SERVING', 'RECALLED'].includes(saved.status)) {
@@ -96,27 +89,50 @@ export default function DocumentChecklist({
     const source = params.get('source') || undefined;
     if (status === 'success' && data) {
       (async () => {
+        let navigatedToReceipt = false;
         try {
           const res = await api.post('/payments/verify-esewa', { data, source });
           if (res?.verified && res?.category) {
-            saveReceipt(res.category, {
+            const updatedTicket = res.token || activeBookedTicket || null;
+            if (res.token) {
+              setActiveBookedTicket(res.token);
+              try {
+                localStorage.setItem('sqms_active_ticket_v1', JSON.stringify(res.token));
+              } catch {
+                // Ignore storage error
+              }
+            }
+            const receiptObj = {
               receiptId: res.receiptId,
               transactionUuid: res.transactionUuid,
               amountNpr: res.amountNpr,
-              provider: res.provider || 'ESEWA_UAT',
-              verifiedAt: res.verifiedAt || new Date().toISOString()
-            });
+              provider: res.provider || 'eSewa ePay v2 (UAT)',
+              verifiedAt: res.verifiedAt || new Date().toISOString(),
+              category: res.category,
+              token: updatedTicket
+            };
+            saveReceipt(res.category, receiptObj);
             onDownloadToast?.(
               L(
-                `eSewa payment verified! Receipt: ${res.receiptId}`,
-                `इसेवा भुक्तानी प्रमाणित भयो! रसिद: ${res.receiptId}`
+                `eSewa payment verified! Official receipt generated: ${res.receiptId}`,
+                `इसेवा भुक्तानी प्रमाणित भयो! आधिकारिक रसिद तयार भयो: ${res.receiptId}`
               )
             );
+            navigatedToReceipt = true;
+            openOfficialReceiptPage({
+              ticket: updatedTicket,
+              payment: receiptObj,
+              departmentCode:
+                updatedTicket?.departmentCode ||
+                (String(res.category).startsWith('nid') ? 'nid' : 'citizenship')
+            });
           }
         } catch (err) {
           onDownloadToast?.(err.message || 'eSewa verification failed', 'error');
         } finally {
-          window.history.replaceState({}, '', window.location.pathname);
+          if (!navigatedToReceipt) {
+            window.history.replaceState({}, '', window.location.pathname);
+          }
         }
       })();
     } else if (status === 'failed') {
@@ -134,10 +150,9 @@ export default function DocumentChecklist({
   const feeNpr = Number(activeChecklist?.feeNpr || 0);
   const feeType = activeChecklist?.feeType || (feeNpr === 0 ? 'FREE' : 'SERVICE_FEE');
   const feeNoteText = activeChecklist?.feeNote ? pick(activeChecklist.feeNote).trim() : '';
-  const compliancePoints = splitIntoPoints(pick(activeChecklist?.complianceNote));
-  const isBothLost = activeChecklistKey === 'both_lost';
   const isInfoOnly = Boolean(activeChecklist?.isInformationalOnly);
   const isFeeNeeded = !isInfoOnly && feeNpr > 0 && feeType !== 'FREE' && feeType !== 'VERIFY';
+  const hasRightColumn = Boolean(feeNoteText || isFeeNeeded);
   const activeReceipt = receiptsByCategory[activeChecklistKey] || null;
   const matchingBookedTicket =
     activeBookedTicket && activeBookedTicket.departmentCode === service ? activeBookedTicket : null;
@@ -222,30 +237,14 @@ export default function DocumentChecklist({
     }
   };
 
-  const handleDownloadPaymentReceipt = () => {
+  const openOfficialReceipt = () => {
     if (!activeReceipt) return;
-    const title = pick(activeChecklist?.categoryTitle) || activeChecklistKey;
-    const lines = [
-      'GOVERNMENT OF NEPAL — DISTRICT ADMINISTRATION OFFICE, KATHMANDU',
-      '================================================================',
-      'DIGITAL SERVICE FEE / STAMP PAYMENT RECEIPT',
-      `Service Category: ${title}`,
-      `Receipt Reference: ${activeReceipt.receiptId}`,
-      `Transaction ID: ${activeReceipt.transactionUuid}`,
-      `Amount Paid: NPR ${activeReceipt.amountNpr}`,
-      `Payment Provider: ${activeReceipt.provider}`,
-      `Verified At: ${new Date(activeReceipt.verifiedAt).toLocaleString()}`,
-      '================================================================',
-      'Show this receipt along with your original documents at the DAO counter.'
-    ].join('\n');
-
-    const blob = new Blob([lines], { type: 'text/plain;charset=utf-8' });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = `DAO_Payment_Receipt_${activeReceipt.receiptId}.txt`;
-    a.click();
-    URL.revokeObjectURL(url);
+    openOfficialReceiptPage({
+      ticket: activeReceipt.token || matchingBookedTicket || activeBookedTicket || null,
+      payment: activeReceipt,
+      categoryTitle: activeChecklist?.categoryTitle,
+      departmentCode: service
+    });
   };
 
   const handleDownloadForm = (e) => {
@@ -366,7 +365,11 @@ export default function DocumentChecklist({
       {/* 2. Main 2-Column Editorial Layout */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
         {/* Left Column: Full Required Documents List with Clear Visual Rhythm */}
-        <div className="lg:col-span-7 card bg-base-100 border border-base-300/90 rounded-2xl shadow-xs overflow-hidden">
+        <div
+          className={`${
+            hasRightColumn ? 'lg:col-span-7' : 'lg:col-span-12'
+          } card bg-base-100 border border-base-300/90 rounded-2xl shadow-xs overflow-hidden`}
+        >
           <div className="px-5 py-4 border-b border-base-300/80 flex flex-wrap items-center justify-between gap-2">
             <div className="flex items-center gap-2.5 font-bold text-xs sm:text-sm text-base-content">
               <span className="size-7 rounded-lg bg-primary/10 text-primary grid place-items-center shrink-0">
@@ -451,50 +454,10 @@ export default function DocumentChecklist({
             );
           })()}        </div>
 
-        {/* Right Column: Guidelines First, Optional Online Payment Below */}
-        <div className="lg:col-span-5 space-y-4">
-          {/* Scannable Bulleted Guidelines Card */}
-          <div
-            className={`card rounded-2xl border p-4 sm:p-5 space-y-3 ${
-              isBothLost
-                ? 'bg-amber-50/90 dark:bg-amber-950/35 border-amber-300 dark:border-amber-800 text-amber-950 dark:text-amber-200'
-                : 'bg-base-100 border-base-300/90 text-base-content'
-            }`}
-          >
-            <div className="flex items-center gap-2 font-bold text-xs sm:text-sm">
-              {isBothLost ? (
-                <ShieldAlert className="size-4 text-amber-600 dark:text-amber-400 shrink-0" />
-              ) : (
-                <Info className="size-4 text-primary shrink-0" />
-              )}
-              <span>
-                {isBothLost
-                  ? L('Manual Verification Required', 'म्यानुअल रुजु आवश्यक')
-                  : L('Key Guidelines', 'मुख्य जानकारी')}
-              </span>
-            </div>
-
-            {isInfoOnly && (
-              <span className="inline-block w-fit badge badge-xs bg-primary/12 text-primary border border-primary/25 font-bold py-2 px-2">
-                {L('Informational / Staff-Managed Process', 'सूचना तथा कर्मचारीमार्फत प्रक्रिया')}
-              </span>
-            )}
-
-            <ul className="space-y-2 text-xs leading-relaxed opacity-85">
-              {compliancePoints.map((pt, i) => (
-                <li key={i} className="flex items-start gap-2.5 text-pretty">
-                  <span
-                    className={`size-1.5 rounded-full shrink-0 mt-1.5 ${
-                      isBothLost ? 'bg-amber-500' : 'bg-primary'
-                    }`}
-                  />
-                  <span>{pt}</span>
-                </li>
-              ))}
-            </ul>
-          </div>
-
-          {/* Fee & Stamp Note */}
+        {/* Right Column: Fee Note & Online Payment */}
+        {hasRightColumn && (
+          <div className="lg:col-span-5 space-y-4">
+            {/* Fee & Stamp Note */}
           {feeNoteText && (
             <div className="card bg-base-100 border border-base-300/90 rounded-2xl p-4 flex items-start gap-3">
               <AlertTriangle className="size-4 text-amber-600 dark:text-amber-400 shrink-0 mt-0.5" />
@@ -510,14 +473,11 @@ export default function DocumentChecklist({
           {/* Optional Online Fee Payment (Shown ONLY when a fee is needed) */}
           {isFeeNeeded && (
             <div className="card bg-base-100 border border-base-300/90 rounded-2xl shadow-xs overflow-hidden">
-              <div className="px-5 py-3.5 border-b border-base-300/75 flex items-center justify-between gap-2">
+              <div className="px-5 py-3.5 border-b border-base-300/75 flex items-center gap-2">
                 <div className="flex items-center gap-2 font-bold text-xs sm:text-sm text-base-content">
                   <Wallet className="size-4 text-[#60bb46] shrink-0" />
                   <span>{L('Online Payment', 'अनलाइन भुक्तानी')}</span>
                 </div>
-                <span className="badge badge-xs bg-base-200 text-base-content/65 border border-base-300 font-semibold py-2 px-2.5">
-                  {L('Optional', 'ऐच्छिक')}
-                </span>
               </div>
 
               <div className="p-5 space-y-4">
@@ -539,11 +499,11 @@ export default function DocumentChecklist({
                     </div>
                     <button
                       type="button"
-                      onClick={handleDownloadPaymentReceipt}
+                      onClick={openOfficialReceipt}
                       className="btn btn-sm h-9.5 w-full bg-emerald-600 hover:bg-emerald-500 border-0 text-white rounded-xl font-semibold gap-2"
                     >
-                      <Download className="size-3.5" />
-                      <span>{L('Download Payment Receipt', 'भुक्तानी रसिद डाउनलोड')}</span>
+                      <QrCode className="size-3.5" />
+                      <span>{L('View / Print Official Receipt', 'आधिकारिक रसिद हेर्नुहोस् / प्रिन्ट')}</span>
                     </button>
                   </div>
                 ) : (
@@ -618,7 +578,8 @@ export default function DocumentChecklist({
               </div>
             </div>
           )}
-        </div>
+          </div>
+        )}
       </div>
     </div>
   );

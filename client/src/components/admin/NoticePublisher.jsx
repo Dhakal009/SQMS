@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { Megaphone, Trash2 } from 'lucide-react';
+import { Megaphone, Trash2, Send } from 'lucide-react';
 import { api } from '../../services/api.js';
 import { useLanguage } from '../../context/LanguageContext.jsx';
 import { useAuth } from '../../context/AuthContext.jsx';
@@ -102,9 +102,11 @@ export default function NoticePublisher({
   return (
     <div className="space-y-5">
       {/* Publish Notice Form Card */}
-      <div className="card bg-base-100 border border-base-300 rounded-2xl shadow-xs overflow-visible">
-        <div className="bg-base-100 text-base-content border-b border-base-300 px-5 py-4 flex items-center gap-2.5 font-bold text-xs sm:text-sm rounded-t-2xl">
-          <Megaphone className="size-4 text-primary" />
+      <div className="card bg-base-100 border border-base-300/85 rounded-2xl shadow-xs overflow-visible">
+        <div className="bg-base-100 text-base-content border-b border-base-300/80 px-4 sm:px-5 py-3.5 flex items-center gap-2.5 font-bold text-xs sm:text-sm rounded-t-2xl">
+          <div className="size-8 rounded-lg bg-primary/10 text-primary border border-primary/20 grid place-items-center shrink-0">
+            <Megaphone className="size-4" />
+          </div>
           <span>{L('Publish Circular Notice', 'सूचना तथा परिपत्र प्रकाशन')}</span>
         </div>
 
@@ -204,21 +206,28 @@ export default function NoticePublisher({
             </div>
           </div>
 
-          <button type="submit" disabled={publishing} className="btn btn-md btn-primary rounded-xl font-bold">
-            <span>{L('Publish Notice', 'सूचना प्रकाशित गर्नुहोस्')}</span>
-          </button>
+          <div className="flex justify-end pt-1">
+            <button
+              type="submit"
+              disabled={publishing}
+              className="btn btn-sm h-10 px-5 btn-primary rounded-xl font-semibold gap-2"
+            >
+              <Send className="size-3.5" />
+              <span>{L('Publish Notice', 'सूचना प्रकाशित गर्नुहोस्')}</span>
+            </button>
+          </div>
         </form>
       </div>
 
       {/* Active Notices Table */}
-      <div className="card bg-base-100 border border-base-300 rounded-2xl shadow-xs overflow-hidden">
-        <div className="bg-base-100 text-base-content border-b border-base-300 px-5 py-4 flex items-center justify-between gap-2.5 font-bold text-xs sm:text-sm">
+      <div className="card bg-base-100 border border-base-300/85 rounded-2xl shadow-xs overflow-hidden">
+        <div className="bg-base-100 text-base-content border-b border-base-300/80 px-4 sm:px-5 py-3.5 flex items-center justify-between gap-2.5 font-bold text-xs sm:text-sm">
           <span>
             {department === 'nid'
               ? L('Active Notices — NID Division', 'सक्रिय सूचनाहरू — राष्ट्रिय परिचयपत्र फाँट')
               : L('Active Notices — Citizenship Division', 'सक्रिय सूचनाहरू — नागरिकता फाँट')}
           </span>
-          <span className="badge badge-sm bg-base-200 text-base-content/70 border border-base-300 py-2 px-2.5 tabular-nums">
+          <span className="badge badge-sm bg-base-200 text-base-content/75 border border-base-300 py-2 px-2.5 tabular-nums font-semibold">
             {visibleAnnouncements.length}
           </span>
         </div>
@@ -245,16 +254,16 @@ export default function NoticePublisher({
                 visibleAnnouncements.map((ann) => {
                   const priorityCls =
                     ann.priority === 'CRITICAL'
-                      ? 'badge-error text-white'
+                      ? 'badge-soft badge-error border-error/25'
                       : ann.priority === 'URGENT'
-                      ? 'badge-warning text-amber-950'
-                      : 'badge-info text-white';
+                      ? 'badge-soft badge-warning border-warning/25'
+                      : 'badge-soft badge-info border-info/25';
                   return (
                     <tr key={ann._id} className="animate-msg-in">
                       <td className="font-mono whitespace-nowrap">{ann.dispatchNo || '—'}</td>
                       <td className="whitespace-nowrap">
                         <div className="flex flex-col gap-1 items-start">
-                          <span className={`badge badge-xs font-bold py-2 px-2 ${priorityCls}`}>
+                          <span className={`badge badge-xs border font-semibold py-2 px-2 ${priorityCls}`}>
                             {ann.priority || 'ROUTINE'}
                           </span>
                           <span className="text-[11px] font-medium text-base-content/60 uppercase">
@@ -269,7 +278,7 @@ export default function NoticePublisher({
                       <td>{ann.signatoryName || '—'}</td>
                       <td>
                         <div className="flex items-center gap-2">
-                          <span className="badge badge-sm badge-success font-bold py-2.5 px-2.5">
+                          <span className="badge badge-sm badge-soft badge-success border border-success/25 font-semibold py-2.5 px-2.5">
                             {L('Live', 'प्रत्यक्ष')}
                           </span>
                           <button

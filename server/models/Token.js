@@ -26,7 +26,7 @@ const tokenSchema = new mongoose.Schema({
   },
   status: {
     type: String,
-    enum: ['WAITING', 'SERVING', 'COMPLETED', 'RECALLED', 'SKIPPED', 'CANCELLED'],
+    enum: ['WAITING', 'SERVING', 'COMPLETED', 'RECALLED', 'SKIPPED', 'CANCELLED', 'EXPIRED'],
     default: 'WAITING'
   },
   source: {
@@ -35,6 +35,8 @@ const tokenSchema = new mongoose.Schema({
     default: 'WALK_IN'
   },
   dayKey: { type: String, default: () => new Date().toISOString().slice(0, 10) },
+  bookedDayKey: { type: String, default: '' },
+  bookedAt: { type: Date },
   bookingCode: { type: String, default: '' },
   preferredTimeSlot: { type: String, default: '' },
   citizenName: { type: String, default: '' },
@@ -58,6 +60,8 @@ const tokenSchema = new mongoose.Schema({
   counterServedAt: { type: Number },
   officerServedBy: { type: mongoose.Schema.Types.ObjectId, ref: 'User' },
   issuedAt: { type: Date, default: Date.now },
+  expiresAt: { type: Date },
+  expiredAt: { type: Date },
   calledAt: { type: Date },
   completedAt: { type: Date },
   waitTimeSeconds: { type: Number }
@@ -68,6 +72,8 @@ tokenSchema.index({ status: 1, departmentCode: 1 });
 tokenSchema.index({ departmentCode: 1, createdAt: -1 });
 tokenSchema.index({ dayKey: 1, departmentCode: 1, source: 1 });
 tokenSchema.index({ dayKey: 1, citizenPhone: 1, status: 1 });
+tokenSchema.index({ bookedDayKey: 1, citizenPhone: 1, status: 1 });
 tokenSchema.index({ bookingCode: 1 });
+tokenSchema.index({ source: 1, status: 1, checkedIn: 1, expiresAt: 1 });
 
 module.exports = mongoose.model('Token', tokenSchema);

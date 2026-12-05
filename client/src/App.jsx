@@ -19,7 +19,8 @@ import {
   AlertCircle,
   Info,
   X,
-  Ticket
+  Ticket,
+  RefreshCw
 } from 'lucide-react';
 import { api } from './services/api.js';
 import { OFFICE_INFO } from './assets/officeInfo.js';
@@ -39,6 +40,9 @@ import LiveQueueCard from './components/citizen/LiveQueueCard.jsx';
 import OnlineTicketCard from './components/citizen/OnlineTicketCard.jsx';
 import DocumentChecklist from './components/citizen/DocumentChecklist.jsx';
 import EsewaSandboxPage from './components/citizen/EsewaSandboxPage.jsx';
+import OfficialReceiptPage from './components/citizen/OfficialReceiptPage.jsx';
+import DownloadsPage from './components/citizen/DownloadsPage.jsx';
+import NoticesPage from './components/citizen/NoticesPage.jsx';
 import PublicInquiryForm from './components/citizen/PublicInquiryForm.jsx';
 import AIChatbotModal from './components/citizen/AIChatbotModal.jsx';
 import SupportPage from './components/citizen/SupportPage.jsx';
@@ -54,10 +58,14 @@ import InquiriesInbox from './components/admin/InquiriesInbox.jsx';
 import AuditTrailTable from './components/admin/AuditTrailTable.jsx';
 import AnalyticsCharts from './components/admin/AnalyticsCharts.jsx';
 
+const READ_NOTICES_STORAGE_KEY = 'sqms_read_notices_v1';
+
 const CITIZEN_ROUTE_PATHS = {
   queue: '/',
   book: '/book',
   checklist: '/checklist',
+  downloads: '/downloads',
+  notices: '/notices',
   support: '/support'
 };
 
@@ -67,7 +75,9 @@ function getCitizenNavFromLocation() {
   if (params.get('esewa_status')) return 'checklist';
   if (path.startsWith('/book')) return 'book';
   if (path.startsWith('/checklist') || path.startsWith('/documents')) return 'checklist';
-  if (path.startsWith('/support') || path.startsWith('/notices') || path.startsWith('/inquiry') || path.startsWith('/office') || path.startsWith('/contact')) return 'support';
+  if (path.startsWith('/downloads')) return 'downloads';
+  if (path.startsWith('/notices')) return 'notices';
+  if (path.startsWith('/support') || path.startsWith('/inquiry') || path.startsWith('/office') || path.startsWith('/contact')) return 'support';
   return 'queue';
 }
 
@@ -76,10 +86,11 @@ export default function App() {
   const { department, isAuthenticated } = useAuth();
   const { socket, connected } = useSocketContext();
 
-  // Portal Mode: 'citizen' (/), 'admin' (/admin), or 'esewa_sandbox' (/esewa-sandbox)
+  // Portal Mode: 'citizen' (/), 'admin' (/admin), 'esewa_sandbox' (/esewa-sandbox), or 'receipt' (/receipt)
   const [viewMode, setViewMode] = useState(() => {
     if (window.location.pathname.startsWith('/admin')) return 'admin';
     if (window.location.pathname.startsWith('/esewa-sandbox')) return 'esewa_sandbox';
+    if (window.location.pathname.startsWith('/receipt')) return 'receipt';
     return 'citizen';
   });
   const [activeNav, setActiveNav] = useState(() => getCitizenNavFromLocation());
@@ -112,6 +123,35 @@ export default function App() {
   const [departments, setDepartments] = useState({});
   const [requirementsList, setRequirementsList] = useState([]);
   const [announcements, setAnnouncements] = useState([]);
+  const [readNoticeIds, setReadNoticeIds] = useState(() => {
+    try {
+      const saved = JSON.parse(localStorage.getItem(READ_NOTICES_STORAGE_KEY) || '[]');
+      return Array.isArray(saved) ? saved : [];
+    } catch {
+      return [];
+    }
+  });
+  const markNoticesRead = useCallback((ids = []) => {
+    if (!ids.length) return;
+    setReadNoticeIds((prev) => {
+      const nextSet = new Set(prev);
+      let changed = false;
+      ids.forEach((id) => {
+        if (id && !nextSet.has(id)) {
+          nextSet.add(id);
+          changed = true;
+        }
+      });
+      if (!changed) return prev;
+      const arr = Array.from(nextSet);
+      try {
+        localStorage.setItem(READ_NOTICES_STORAGE_KEY, JSON.stringify(arr));
+      } catch {
+        // Ignore storage error
+      }
+      return arr;
+    });
+  }, []);
   const [publicInquiries, setPublicInquiries] = useState([]);
   const [adminInquiries, setAdminInquiries] = useState([]);
   const [auditLogs, setAuditLogs] = useState([]);
@@ -136,6 +176,8 @@ export default function App() {
         setViewMode('admin');
       } else if (p.startsWith('/esewa-sandbox')) {
         setViewMode('esewa_sandbox');
+      } else if (p.startsWith('/receipt')) {
+        setViewMode('receipt');
       } else {
         setViewMode('citizen');
         setActiveNav(getCitizenNavFromLocation());
@@ -371,6 +413,16 @@ export default function App() {
     return <EsewaSandboxPage />;
   }
 
+  // Standalone Official Government Booking & Payment Receipt Page
+  if (viewMode === 'receipt') {
+    return (
+      <OfficialReceiptPage
+        requirementsList={requirementsList}
+        onBack={() => navigateCitizen('downloads')}
+      />
+    );
+  }
+
   return (
     <div className="min-h-dvh flex flex-col bg-base-200 text-base-content">
       {/* Floating Toast Alert */}
@@ -447,7 +499,7 @@ export default function App() {
         viewMode={viewMode}
         activeNav={activeNav}
         onNavigateCitizen={navigateCitizen}
-        noticesCount={visibleAnnouncements.length}
+        noticesCount={visibleAnnouncements.filter((a) => !readNoticeIds.includes(a._id)).length}
         activeService={service}
         activeServingToken={activeCitizenDept?.serving || null}
       />
@@ -458,27 +510,6 @@ export default function App() {
           key={activeNav}
           className="flex-1 max-w-[1600px] w-full mx-auto px-3 sm:px-5 lg:px-6 py-5 sm:py-6 space-y-5"
         >
-          {/* Top Hero Banner on Live Queue Page (Above Service Selector) */}
-          {activeNav === 'queue' && (
-            <section className="animate-fade-up bg-base-100 border border-base-300/80 rounded-2xl shadow-xs p-5 sm:p-6">
-              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-                <div className="flex items-start sm:items-center gap-3.5 sm:gap-4 min-w-0">
-                  <div className="size-11 sm:size-12 rounded-2xl bg-primary/8 ring-1 ring-primary/15 text-primary flex items-center justify-center shrink-0">
-                    <Landmark className="size-5 sm:size-6" />
-                  </div>
-                  <div className="min-w-0 space-y-0.5">
-                    <h2 className="text-base sm:text-xl font-extrabold tracking-tight text-base-content leading-snug text-balance">
-                      {t('Citizen e-Queue & Real-Time Counter Tracking')}
-                    </h2>
-                    <p className="text-xs sm:text-sm text-base-content/65 leading-relaxed text-pretty">
-                      {t('Check requirements, live queue status and crowd levels before visiting the office.')}
-                    </p>
-                  </div>
-                </div>
-              </div>
-            </section>
-          )}
-
           {/* Shared Service & Category Selector on service-specific pages */}
           {(activeNav === 'queue' || activeNav === 'checklist') && (
             <div className="animate-fade-up relative z-20 bg-base-100 border border-base-300/80 rounded-2xl shadow-xs p-4 sm:p-5 grid grid-cols-1 md:grid-cols-3 gap-4 items-end">
@@ -627,69 +658,30 @@ export default function App() {
             </div>
           )}
 
-          {/* PAGE 4: SUPPORT incl. notices & public Q&A (/support) */}
+          {/* PAGE 4: DOWNLOADS — TICKETS, RECEIPTS & FORMS (/downloads) */}
+          {activeNav === 'downloads' && (
+            <DownloadsPage
+              requirementsList={requirementsList}
+              onNavigateCitizen={navigateCitizen}
+              showToast={showToast}
+            />
+          )}
+
+          {/* PAGE 5: OFFICIAL NOTICES & CIRCULARS (/notices) */}
+          {activeNav === 'notices' && (
+            <NoticesPage
+              announcements={visibleAnnouncements}
+              readIds={readNoticeIds}
+              onMarkAllRead={markNoticesRead}
+            />
+          )}
+
+          {/* PAGE 6: SUPPORT incl. FAQ & public Q&A (/support) */}
           {activeNav === 'support' && (
             <SupportPage
               onNavigate={navigateCitizen}
               onOpenChatbot={() => setChatOpenSignal((n) => n + 1)}
-              noticesCount={visibleAnnouncements.length}
-              notices={(
-              <div className="card bg-base-100 border border-base-300/80 rounded-2xl shadow-xs overflow-hidden h-full">
-                <div className="bg-base-100 text-base-content border-b border-base-300/80 px-5 py-3.5 flex items-center justify-between gap-3">
-                  <div className="flex items-center gap-2.5 font-bold text-xs sm:text-sm">
-                    <Megaphone className="size-4 text-primary shrink-0" />
-                    <span>{t('Official Notices & Circulars')}</span>
-                  </div>
-                  <span className="badge badge-sm bg-base-200 text-base-content/70 border border-base-300 py-2 px-2.5 font-semibold tabular-nums">
-                    {visibleAnnouncements.length}
-                  </span>
-                </div>
-
-                <div className="p-4 sm:p-5 space-y-3">
-                  {visibleAnnouncements.length === 0 ? (
-                    <div className="text-center py-5 text-xs sm:text-sm text-base-content/55 border border-dashed border-base-300 rounded-xl">
-                      {L(
-                        'No active official circulars for this division at the moment.',
-                        'यस सेवा शाखाका लागि हाल कुनै सक्रिय आधिकारिक परिपत्र छैन।'
-                      )}
-                    </div>
-                  ) : (
-                    visibleAnnouncements.map((ann) => {
-                      const priorityCls =
-                        ann.priority === 'CRITICAL'
-                          ? 'badge-error text-white'
-                          : ann.priority === 'URGENT'
-                          ? 'badge-warning text-amber-950'
-                          : 'badge-info text-white';
-                      return (
-                        <div
-                          key={ann._id}
-                          className="p-4 rounded-xl bg-base-200/40 border border-base-300/80 space-y-1.5 text-xs sm:text-sm"
-                        >
-                          <div className="flex flex-wrap items-center justify-between gap-2">
-                            <div className="flex flex-wrap items-center gap-2">
-                              <span className={`badge badge-xs font-bold py-2 px-2 ${priorityCls}`}>
-                                {ann.priority || 'ROUTINE'}
-                              </span>
-                              {ann.dispatchNo && (
-                                <span className="font-mono text-[11px] text-base-content/60 font-semibold">
-                                  {ann.dispatchNo}
-                                </span>
-                              )}
-                              <span className="font-bold text-base-content">{pick(ann.title)}</span>
-                            </div>
-                            <span className="text-[11px] text-base-content/55">
-                              {ann.signatoryName || 'DAO Kathmandu'} · {timeAgo(ann.publishedAt || ann.createdAt)}
-                            </span>
-                          </div>
-                          <p className="text-xs text-base-content/80 leading-relaxed">{pick(ann.body)}</p>
-                        </div>
-                      );
-                    })
-                  )}
-                </div>
-              </div>
-              )}
+              noticesCount={visibleAnnouncements.filter((a) => !readNoticeIds.includes(a._id)).length}
               inquiry={(
                 <PublicInquiryForm
                   service={service}
@@ -714,115 +706,152 @@ export default function App() {
         </main>
       ) : (
         /* ==================== ADMIN WORKSTATION VIEW ==================== */
-        <main className="flex-1 max-w-[1600px] w-full mx-auto px-3 sm:px-5 lg:px-6 pt-5 pb-6 sm:pt-7 sm:pb-8">
+        <main className="flex-1 max-w-[1600px] w-full mx-auto px-3 sm:px-5 lg:px-6 pt-3.5 pb-7 sm:pt-4 sm:pb-9">
           {!isAuthenticated ? (
             <AdminLoginModal onLoginSuccess={() => loadAdminData(department)} />
-          ) : (
-            <div className="space-y-3.5">
-              {/* 2-Column Admin Workstation Layout (Sidebar + Main Tab Content) */}
-              <div className="grid grid-cols-1 lg:grid-cols-[240px_1fr] gap-4 items-start">
+          ) : (() => {
+            const adminNavItems = [
+              {
+                key: 'dashboard',
+                label: t('Live Queue & Counter'),
+                desc: L('Call tokens, manage hybrid queue, and monitor live desk status.', 'टोकन बोलाउनुहोस्, हाइब्रिड लाम र काउन्टर स्थिति व्यवस्थापन गर्नुहोस्।'),
+                icon: Monitor,
+                badge: activeAdminDept?.waiting > 0 ? activeAdminDept.waiting : null,
+                badgeCls: 'badge-soft badge-primary border border-primary/25'
+              },
+              {
+                key: 'queue',
+                label: t('Counter Terminals'),
+                desc: L('Control counter availability, priority desks, quotas, and tickers.', 'काउन्टर स्थिति, प्राथमिकता डेस्क, कोटा र सूचना सेटिङ।'),
+                icon: Server
+              },
+              {
+                key: 'requirements',
+                label: t('Citizen Charter'),
+                desc: L('Edit required documents, service fees, and turnaround SLAs.', 'आवश्यक कागजात, सेवा शुल्क र समयावधि अद्यावधिक गर्नुहोस्।'),
+                icon: FileCheck2
+              },
+              {
+                key: 'announcements',
+                label: t('Circulars & Notices'),
+                desc: L('Publish official circulars and manage active public notices.', 'आधिकारिक परिपत्र र सार्वजनिक सूचना प्रकाशित गर्नुहोस्।'),
+                icon: Megaphone
+              },
+              {
+                key: 'queries',
+                label: t('Citizen Queries'),
+                desc: L('Review public inquiries and AI-escalated citizen questions.', 'नागरिक सोधपुछ र एआई च्याटबाट पठाइएका प्रश्नहरूको जवाफ दिनुहोस्।'),
+                icon: MessageSquare,
+                badge: pendingInquiriesCount > 0 ? pendingInquiriesCount : null,
+                badgeCls: 'badge-soft badge-warning border border-warning/25'
+              },
+              {
+                key: 'statistics',
+                label: t('Statistics & Reports'),
+                desc: L('Daily throughput, wait times, hourly traffic, and audit trail.', 'दैनिक सेवा प्रवाह, प्रतीक्षा समय, घण्टागत चाप र अडिट दर्ता।'),
+                icon: BarChart3
+              }
+            ];
+            const currentAdminMeta = adminNavItems.find((item) => item.key === adminTab) || adminNavItems[0];
+            const CurrentAdminIcon = currentAdminMeta.icon;
+
+            return (
+              <div className="grid grid-cols-1 lg:grid-cols-[250px_1fr] gap-4 items-start">
                 {/* Left Sidebar Navigation */}
-                <aside className="animate-fade-up stagger-2 card bg-base-100 border border-base-300/80 rounded-2xl shadow-xs p-3">
-                  <div className="text-[11px] font-bold uppercase tracking-wider text-base-content/50 px-2.5 pb-2.5 border-b border-base-300/80">
-                    {t('Workstation Console')}
+                <aside className="animate-fade-up stagger-2 lg:sticky lg:top-18 card bg-base-100 border border-base-300/80 rounded-2xl shadow-xs p-3 space-y-2.5">
+                  <div className="px-2 pb-3 border-b border-base-300/80 space-y-1.5">
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="text-[11px] font-bold uppercase text-base-content/55">
+                        {t('Workstation Console')}
+                      </span>
+                      <span
+                        className={`inline-flex items-center gap-1.5 text-[10.5px] font-semibold px-2 py-0.5 rounded-full border ${
+                          connected
+                            ? 'bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 border-emerald-500/25'
+                            : 'bg-amber-500/10 text-amber-700 dark:text-amber-300 border-amber-500/25'
+                        }`}
+                      >
+                        <span className={`size-1.5 rounded-full ${connected ? 'bg-emerald-500' : 'bg-amber-500'}`} />
+                        <span>{connected ? L('Live', 'प्रत्यक्ष') : L('Syncing', 'जोडिँदै')}</span>
+                      </span>
+                    </div>
+                    <div className="text-xs font-semibold text-base-content/85 truncate">
+                      {department === 'nid'
+                        ? L('National ID (NID) Division', 'राष्ट्रिय परिचयपत्र फाँट')
+                        : L('Citizenship Division', 'नागरिकता फाँट')}
+                    </div>
                   </div>
-                  <ul className="menu menu-sm w-full p-0 mt-2 space-y-1">
-                    <li>
-                      <button
-                        type="button"
-                        onClick={() => setAdminTab('dashboard')}
-                        className={`flex items-center gap-2.5 rounded-xl py-2.5 px-3 transition-all duration-150 ${
-                          adminTab === 'dashboard'
-                            ? 'bg-primary/10 text-primary dark:text-sky-300 font-semibold ring-1 ring-primary/20'
-                            : 'text-base-content/75 hover:bg-base-200/60 hover:text-base-content font-medium'
-                        }`}
-                      >
-                        <Monitor className="size-4 shrink-0" />
-                        <span>{t('Live Queue & Counter')}</span>
-                      </button>
-                    </li>
-                    <li>
-                      <button
-                        type="button"
-                        onClick={() => setAdminTab('queue')}
-                        className={`flex items-center gap-2.5 rounded-xl py-2.5 px-3 transition-all duration-150 ${
-                          adminTab === 'queue'
-                            ? 'bg-primary/10 text-primary dark:text-sky-300 font-semibold ring-1 ring-primary/20'
-                            : 'text-base-content/75 hover:bg-base-200/60 hover:text-base-content font-medium'
-                        }`}
-                      >
-                        <Server className="size-4 shrink-0" />
-                        <span>{t('Counter Terminals')}</span>
-                      </button>
-                    </li>
-                    <li>
-                      <button
-                        type="button"
-                        onClick={() => setAdminTab('requirements')}
-                        className={`flex items-center gap-2.5 rounded-xl py-2.5 px-3 transition-all duration-150 ${
-                          adminTab === 'requirements'
-                            ? 'bg-primary/10 text-primary dark:text-sky-300 font-semibold ring-1 ring-primary/20'
-                            : 'text-base-content/75 hover:bg-base-200/60 hover:text-base-content font-medium'
-                        }`}
-                      >
-                        <FileCheck2 className="size-4 shrink-0" />
-                        <span>{t('Citizen Charter')}</span>
-                      </button>
-                    </li>
-                    <li>
-                      <button
-                        type="button"
-                        onClick={() => setAdminTab('announcements')}
-                        className={`flex items-center gap-2.5 rounded-xl py-2.5 px-3 transition-all duration-150 ${
-                          adminTab === 'announcements'
-                            ? 'bg-primary/10 text-primary dark:text-sky-300 font-semibold ring-1 ring-primary/20'
-                            : 'text-base-content/75 hover:bg-base-200/60 hover:text-base-content font-medium'
-                        }`}
-                      >
-                        <Megaphone className="size-4 shrink-0" />
-                        <span>{t('Circulars & Notices')}</span>
-                      </button>
-                    </li>
-                    <li>
-                      <button
-                        type="button"
-                        onClick={() => setAdminTab('queries')}
-                        className={`flex items-center justify-between rounded-xl py-2.5 px-3 transition-all duration-150 ${
-                          adminTab === 'queries'
-                            ? 'bg-primary/10 text-primary dark:text-sky-300 font-semibold ring-1 ring-primary/20'
-                            : 'text-base-content/75 hover:bg-base-200/60 hover:text-base-content font-medium'
-                        }`}
-                      >
-                        <span className="flex items-center gap-2.5">
-                          <MessageSquare className="size-4 shrink-0" />
-                          <span>{t('Citizen Queries')}</span>
-                        </span>
-                        {pendingInquiriesCount > 0 && (
-                          <span className="badge badge-xs bg-amber-500/15 text-amber-700 dark:text-amber-300 border border-amber-500/30 font-bold tabular-nums">
-                            {pendingInquiriesCount}
-                          </span>
-                        )}
-                      </button>
-                    </li>
-                    <li>
-                      <button
-                        type="button"
-                        onClick={() => setAdminTab('statistics')}
-                        className={`flex items-center gap-2.5 rounded-xl py-2.5 px-3 transition-all duration-150 ${
-                          adminTab === 'statistics'
-                            ? 'bg-primary/10 text-primary dark:text-sky-300 font-semibold ring-1 ring-primary/20'
-                            : 'text-base-content/75 hover:bg-base-200/60 hover:text-base-content font-medium'
-                        }`}
-                      >
-                        <BarChart3 className="size-4 shrink-0" />
-                        <span>{t('Statistics & Reports')}</span>
-                      </button>
-                    </li>
+
+                  <ul className="menu menu-sm w-full p-0 space-y-1">
+                    {adminNavItems.map((item) => {
+                      const Icon = item.icon;
+                      const active = adminTab === item.key;
+                      return (
+                        <li key={item.key}>
+                          <button
+                            type="button"
+                            onClick={() => setAdminTab(item.key)}
+                            className={`flex items-center justify-between gap-2 rounded-xl py-2 px-2.5 transition-colors duration-150 ${
+                              active
+                                ? 'bg-primary/10 text-primary dark:text-sky-300 font-semibold ring-1 ring-primary/20'
+                                : 'text-base-content/75 hover:bg-base-200/70 hover:text-base-content font-medium'
+                            }`}
+                          >
+                            <span className="flex items-center gap-2.5 min-w-0">
+                              <span
+                                className={`size-7 rounded-lg grid place-items-center shrink-0 transition-colors ${
+                                  active
+                                    ? 'bg-primary/15 text-primary dark:text-sky-300'
+                                    : 'bg-base-200/70 text-base-content/60'
+                                }`}
+                              >
+                                <Icon className="size-3.5" />
+                              </span>
+                              <span className="truncate text-[13px]">{item.label}</span>
+                            </span>
+                            {item.badge != null && (
+                              <span className={`badge badge-xs font-bold tabular-nums shrink-0 ${item.badgeCls}`}>
+                                {item.badge}
+                              </span>
+                            )}
+                          </button>
+                        </li>
+                      );
+                    })}
                   </ul>
                 </aside>
 
                 {/* Right Dynamic Admin Content Area */}
-                <section key={adminTab} className="animate-fade-up min-w-0 space-y-5">
+                <section key={adminTab} className="animate-fade-up min-w-0 space-y-3.5">
+                  {/* Unified Section Header */}
+                  <div className="flex flex-wrap items-center justify-between gap-3">
+                    <div className="flex items-center gap-3 min-w-0">
+                      <div className="size-10 rounded-xl bg-primary/10 text-primary dark:text-sky-300 border border-primary/20 grid place-items-center shrink-0">
+                        <CurrentAdminIcon className="size-5" />
+                      </div>
+                      <div className="min-w-0">
+                        <h1 className="text-base sm:text-lg font-bold text-base-content text-balance leading-tight">
+                          {currentAdminMeta.label}
+                        </h1>
+                        <p className="text-xs text-base-content/60 text-pretty mt-0.5">
+                          {currentAdminMeta.desc}
+                        </p>
+                      </div>
+                    </div>
+
+                    <button
+                      type="button"
+                      onClick={() => {
+                        loadAdminData(department);
+                        setQueueRefreshSignal((n) => n + 1);
+                      }}
+                      className="btn btn-sm h-9 px-3 bg-base-100 hover:bg-base-200 border border-base-300 rounded-xl text-xs font-semibold gap-1.5 shrink-0"
+                    >
+                      <RefreshCw className="size-3.5 text-base-content/70" />
+                      <span>{L('Refresh', 'ताजा गर्नुहोस्')}</span>
+                    </button>
+                  </div>
+
                   {adminTab === 'dashboard' && (
                     <>
                       <CounterConsole
@@ -899,8 +928,8 @@ export default function App() {
                   )}
                 </section>
               </div>
-            </div>
-          )}
+            );
+          })()}
         </main>
       )}
 

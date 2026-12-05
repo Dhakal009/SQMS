@@ -8,8 +8,7 @@ import {
   Search,
   XCircle,
   Loader2,
-  MapPinCheck,
-  Download,
+  QrCode,
   AlertCircle,
   RefreshCw,
   Copy,
@@ -21,8 +20,10 @@ import {
 } from 'lucide-react';
 import { api } from '../../services/api.js';
 import { useLanguage } from '../../context/LanguageContext.jsx';
+import { openOfficialReceiptPage } from './OfficialReceiptPage.jsx';
 
 const STORAGE_KEY = 'sqms_active_ticket_v1';
+const RECEIPTS_STORAGE_KEY = 'sqms_checklist_receipts_v1';
 const NID_PRE_ENROLLMENT_URL = 'https://enrollment.donidcr.gov.np/PreEnrollment/';
 
 function formatLocalTime(iso, isNe) {
@@ -34,6 +35,36 @@ function formatLocalTime(iso, isNe) {
     minute: '2-digit',
     hour12: true
   });
+}
+
+function formatArrivalTime(iso, isNe) {
+  if (!iso) return '—';
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return '—';
+  const timeStr = formatLocalTime(iso, isNe);
+  const now = new Date();
+  const isSameDay =
+    d.getFullYear() === now.getFullYear() &&
+    d.getMonth() === now.getMonth() &&
+    d.getDate() === now.getDate();
+  if (isSameDay) return timeStr;
+
+  const tomorrow = new Date(now);
+  tomorrow.setDate(now.getDate() + 1);
+  const isTomorrow =
+    d.getFullYear() === tomorrow.getFullYear() &&
+    d.getMonth() === tomorrow.getMonth() &&
+    d.getDate() === tomorrow.getDate();
+
+  if (isTomorrow) {
+    return isNe ? `भोलि, ${timeStr}` : `Tomorrow, ${timeStr}`;
+  }
+  const dayStr = d.toLocaleDateString(isNe ? 'ne-NP' : 'en-US', {
+    weekday: 'short',
+    month: 'short',
+    day: 'numeric'
+  });
+  return `${dayStr}, ${timeStr}`;
 }
 
 export default function OnlineTicketCard({
@@ -54,25 +85,17 @@ export default function OnlineTicketCard({
   const [showLookup, setShowLookup] = useState(false);
   const [copiedCode, setCopiedCode] = useState(false);
 
-  const timeSlotOptions =
-    service === 'nid'
-      ? [
-          { value: 'Next Available (Live Queue)', label: L('Next Available (Live Queue)', 'तत्काल उपलब्ध (प्रत्यक्ष लाम)') },
-          { value: '10:00 AM - 11:00 AM', label: L('10:00 AM – 11:00 AM', 'बिहान १०:०० – ११:००') },
-          { value: '11:00 AM - 12:00 PM', label: L('11:00 AM – 12:00 PM', 'बिहान ११:०० – दिउँसो १२:००') },
-          { value: '12:00 PM - 1:00 PM', label: L('12:00 PM – 1:00 PM', 'दिउँसो १२:०० – १:००') },
-          { value: '1:00 PM - 2:00 PM', label: L('1:00 PM – 2:00 PM', 'दिउँसो १:०० – २:००') },
-          { value: '2:00 PM - 3:00 PM', label: L('2:00 PM – 3:00 PM (NID Cutoff)', 'दिउँसो २:०० – ३:०० (एनआईडी अन्तिम)') }
-        ]
-      : [
-          { value: 'Next Available (Live Queue)', label: L('Next Available (Live Queue)', 'तत्काल उपलब्ध (प्रत्यक्ष लाम)') },
-          { value: '10:00 AM - 11:00 AM', label: L('10:00 AM – 11:00 AM', 'बिहान १०:०० – ११:००') },
-          { value: '11:00 AM - 12:00 PM', label: L('11:00 AM – 12:00 PM', 'बिहान ११:०० – दिउँसो १२:००') },
-          { value: '12:00 PM - 1:00 PM', label: L('12:00 PM – 1:00 PM', 'दिउँसो १२:०० – १:००') },
-          { value: '1:00 PM - 2:00 PM', label: L('1:00 PM – 2:00 PM', 'दिउँसो १:०० – २:००') },
-          { value: '2:00 PM - 3:00 PM', label: L('2:00 PM – 3:00 PM', 'दिउँसो २:०० – ३:००') },
-          { value: '3:00 PM - 4:00 PM', label: L('3:00 PM – 4:00 PM', 'दिउँसो ३:०० – ४:००') }
-        ];
+  // Office hours: 9:00 AM – 4:00 PM
+  const timeSlotOptions = [
+    { value: 'Next Available (Live Queue)', label: L('Next Available (Live Queue)', 'तत्काल उपलब्ध (प्रत्यक्ष लाम)') },
+    { value: '9:00 AM - 10:00 AM', label: L('9:00 AM – 10:00 AM', 'बिहान ९:०० – १०:००') },
+    { value: '10:00 AM - 11:00 AM', label: L('10:00 AM – 11:00 AM', 'बिहान १०:०० – ११:००') },
+    { value: '11:00 AM - 12:00 PM', label: L('11:00 AM – 12:00 PM', 'बिहान ११:०० – दिउँसो १२:००') },
+    { value: '12:00 PM - 1:00 PM', label: L('12:00 PM – 1:00 PM', 'दिउँसो १२:०० – १:००') },
+    { value: '1:00 PM - 2:00 PM', label: L('1:00 PM – 2:00 PM', 'दिउँसो १:०० – २:००') },
+    { value: '2:00 PM - 3:00 PM', label: L('2:00 PM – 3:00 PM', 'दिउँसो २:०० – ३:००') },
+    { value: '3:00 PM - 4:00 PM', label: L('3:00 PM – 4:00 PM', 'दिउँसो ३:०० – ४:००') }
+  ];
 
   const [activeTicket, setActiveTicket] = useState(() => {
     try {
@@ -85,6 +108,25 @@ export default function OnlineTicketCard({
 
   const [busy, setBusy] = useState(null);
   const [formError, setFormError] = useState('');
+
+  const matchingPayment = (() => {
+    if (!activeTicket) return null;
+    try {
+      const receipts = JSON.parse(localStorage.getItem(RECEIPTS_STORAGE_KEY) || '{}');
+      const byCat = activeTicket.category ? receipts[activeTicket.category] : null;
+      if (byCat && (!byCat.token?._id || byCat.token._id === activeTicket._id)) {
+        return byCat;
+      }
+      const matched = Object.values(receipts).find(
+        (r) =>
+          (r?.token?._id && r.token._id === activeTicket._id) ||
+          (activeTicket.paymentRef && r?.receiptId === activeTicket.paymentRef)
+      );
+      return matched || null;
+    } catch {
+      return null;
+    }
+  })();
 
   const persistTicket = useCallback((tk) => {
     setActiveTicket(tk);
@@ -119,6 +161,29 @@ export default function OnlineTicketCard({
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [activeDept?.serving, activeDept?.latest, activeDept?.openCounters, activeDept?.estimatedWaitMinutesPerPerson]);
+
+  // Auto-refresh when an unchecked-in online ticket reaches its 2-hour expiration time
+  useEffect(() => {
+    if (
+      !activeTicket ||
+      activeTicket.status !== 'WAITING' ||
+      activeTicket.checkedIn ||
+      !activeTicket.expiresAt
+    ) {
+      return undefined;
+    }
+    const expiresMs = new Date(activeTicket.expiresAt).getTime();
+    if (Number.isNaN(expiresMs)) return undefined;
+    const delayMs = expiresMs - Date.now();
+    if (delayMs <= 0) {
+      refreshActiveTicket(true);
+      return undefined;
+    }
+    const timer = setTimeout(() => {
+      refreshActiveTicket(true);
+    }, Math.min(delayMs + 1000, 2147483647));
+    return () => clearTimeout(timer);
+  }, [activeTicket, refreshActiveTicket]);
 
   const isInfoOnly = Boolean(activeChecklist?.isInformationalOnly);
   const isFirstNid = service === 'nid' && category === 'nid';
@@ -183,26 +248,6 @@ export default function OnlineTicketCard({
     }
   };
 
-  const handleCheckIn = async () => {
-    if (!activeTicket?._id || busy) return;
-    setBusy('checkin');
-    try {
-      const res = await api.post(`/tokens/${activeTicket._id}/check-in`, {
-        bookingCode: activeTicket.bookingCode
-      });
-      if (res?.token) {
-        persistTicket(res.token);
-        showToast?.(
-          L('Checked in! Officers now see that you have arrived at the office.', 'उपस्थिति दर्ता भयो! कार्यालयका कर्मचारीले तपाईं आइपुगेको देख्न सक्छन्।')
-        );
-      }
-    } catch (err) {
-      showToast?.(err.message, 'error');
-    } finally {
-      setBusy(null);
-    }
-  };
-
   const handleCancelTicket = async () => {
     if (!activeTicket?._id || busy) return;
     setBusy('cancel');
@@ -227,38 +272,8 @@ export default function OnlineTicketCard({
     setTimeout(() => setCopiedCode(false), 1800);
   };
 
-  const handleDownloadPass = () => {
-    if (!activeTicket) return;
-    const lines = [
-      'GOVERNMENT OF NEPAL — DISTRICT ADMINISTRATION OFFICE, KATHMANDU',
-      '================================================================',
-      'ONLINE QUEUE TICKET PASS',
-      `Token Number: ${activeTicket.tokenString} (${activeTicket.tokenStringNe || ''})`,
-      `Booking Code: ${activeTicket.bookingCode}`,
-      `Division: ${activeTicket.departmentCode === 'nid' ? 'National Identity Card (NID)' : 'Citizenship Service'}`,
-      `Applicant: ${activeTicket.citizenName} (${activeTicket.citizenPhoneMasked || ''})`,
-      `Status: ${activeTicket.status} | Checked-In: ${activeTicket.checkedIn ? 'YES' : 'NO'}`,
-      `Booked At: ${formatLocalTime(activeTicket.issuedAt, false)}`,
-      activeTicket.preferredTimeSlot ? `Preferred Time Slot: ${activeTicket.preferredTimeSlot}` : '',
-      `Estimated Wait: ${activeTicket.estimatedWaitMinutes != null ? `${activeTicket.estimatedWaitMinutes} mins` : 'Counters Paused'}`,
-      `Suggested Arrival Time: ${formatLocalTime(activeTicket.suggestedArrivalAt, false)}`,
-      '================================================================',
-      'Please carry all original documents + 1 photocopy set to your counter.'
-    ]
-      .filter(Boolean)
-      .join('\n');
-
-    const blob = new Blob([lines], { type: 'text/plain;charset=utf-8' });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = `SQMS_Ticket_${activeTicket.tokenString}.txt`;
-    a.click();
-    URL.revokeObjectURL(url);
-  };
-
   const isTerminalTicket =
-    activeTicket && ['COMPLETED', 'SKIPPED', 'CANCELLED'].includes(activeTicket.status);
+    activeTicket && ['COMPLETED', 'SKIPPED', 'CANCELLED', 'EXPIRED'].includes(activeTicket.status);
 
   return (
     <div id="onlineBookingCard" className="card bg-base-100 border border-base-300/80 rounded-2xl sm:rounded-3xl shadow-[0_8px_30px_-12px_rgba(15,23,42,0.18)] overflow-visible">
@@ -270,16 +285,20 @@ export default function OnlineTicketCard({
           </div>
           <div className="min-w-0">
             <h3 className="font-bold text-[15px] sm:text-lg leading-tight text-base-content">
-              {L('Reserve Your Ticket Online', 'अनलाइन टोकन बुक गर्नुहोस्')}
+              {activeTicket
+                ? L('Your Booked Ticket', 'तपाईंको बुक गरिएको टोकन')
+                : L('Reserve Your Ticket Online', 'अनलाइन टोकन बुक गर्नुहोस्')}
             </h3>
             <p className="text-xs text-base-content/60 mt-0.5 leading-snug">
-              {L('Skip the queue — arrive just in time for your turn.', 'लाइनमा नबसी आफ्नो पालोमा मात्र आउनुहोस्।')}
+              {activeTicket
+                ? L('Live queue status and suggested arrival time.', 'प्रत्यक्ष लाम स्थिति र कार्यालय पुग्ने समय।')
+                : L('Skip the queue — arrive just in time for your turn.', 'लाइनमा नबसी आफ्नो पालोमा मात्र आउनुहोस्।')}
             </p>
           </div>
         </div>
 
         <div className="flex w-full sm:w-auto items-stretch gap-2 sm:gap-2.5">
-          {quotaCap > 0 && (
+          {!activeTicket && quotaCap > 0 && (
             <div
               className={`flex flex-1 sm:flex-none items-center gap-2.5 sm:gap-3 h-11 sm:h-12 rounded-xl border px-2.5 sm:px-3.5 sm:min-w-[190px] min-w-0 backdrop-blur ${
                 quotaExhausted
@@ -328,8 +347,8 @@ export default function OnlineTicketCard({
         </div>
       </div>
 
-      {/* Office / Service / Category selectors merged into the booking card */}
-      {selectors && (
+      {/* Office / Service / Category selectors merged into the booking card (hidden once booked) */}
+      {selectors && !activeTicket && (
         <div className="relative z-20 px-4 sm:px-7 py-3.5 sm:py-5 border-b border-base-300/70 bg-base-200/40">
           <div className="grid grid-cols-1 md:grid-cols-3 gap-3 sm:gap-4 items-end">{selectors}</div>
         </div>
@@ -443,6 +462,8 @@ export default function OnlineTicketCard({
                         ? 'badge-success text-white'
                         : activeTicket.status === 'CANCELLED' || activeTicket.status === 'SKIPPED'
                         ? 'badge-error text-white'
+                        : activeTicket.status === 'EXPIRED'
+                        ? 'badge-warning text-warning-content'
                         : activeTicket.status === 'COMPLETED'
                         ? 'badge-neutral'
                         : 'badge-info text-white'
@@ -453,6 +474,11 @@ export default function OnlineTicketCard({
                   {activeTicket.checkedIn && (
                     <span className="badge badge-xs bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border border-emerald-500/30 font-semibold py-2 px-2">
                       {L('Arrived at Office', 'कार्यालयमा उपस्थित')}
+                    </span>
+                  )}
+                  {(activeTicket.paymentStatus === 'PAID' || matchingPayment?.receiptId) && (
+                    <span className="badge badge-xs bg-emerald-600 text-white border-0 font-bold py-2 px-2">
+                      {L('PAID', 'भुक्तानी सम्पन्न')}
                     </span>
                   )}
                 </div>
@@ -467,9 +493,29 @@ export default function OnlineTicketCard({
                 </div>
                 <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] text-base-content/65 font-medium">
                   <span>
-                    {L('Booked at:', 'बुक गरिएको समय:')}{' '}
-                    <strong className="text-base-content/90 tabular-nums">{formatLocalTime(activeTicket.issuedAt, isNe)}</strong>
+                    {L('Booked for:', 'बुक समय:')}{' '}
+                    <strong className="text-base-content/90 tabular-nums">
+                      {formatArrivalTime(activeTicket.bookedAt || activeTicket.suggestedArrivalAt || activeTicket.issuedAt, isNe)}
+                    </strong>
                   </span>
+                  {activeTicket.issuedAt && (
+                    <>
+                      <span>·</span>
+                      <span>
+                        {L('Booked at:', 'बुक गरिएको समय:')}{' '}
+                        <strong className="text-base-content/80 tabular-nums">{formatLocalTime(activeTicket.issuedAt, isNe)}</strong>
+                      </span>
+                    </>
+                  )}
+                  {activeTicket.status === 'WAITING' && !activeTicket.checkedIn && activeTicket.expiresAt && (
+                    <>
+                      <span>·</span>
+                      <span className="text-amber-700 dark:text-amber-300">
+                        {L('Expires at:', 'म्याद समाप्ति:')}{' '}
+                        <strong className="tabular-nums">{formatArrivalTime(activeTicket.expiresAt, isNe)}</strong>
+                      </span>
+                    </>
+                  )}
                   {activeTicket.preferredTimeSlot && (
                     <>
                       <span>·</span>
@@ -503,6 +549,19 @@ export default function OnlineTicketCard({
                 )}
               </div>
             </div>
+
+            {/* Expired Ticket Notice */}
+            {activeTicket.status === 'EXPIRED' && (
+              <div className="rounded-xl bg-amber-50/90 dark:bg-amber-950/35 border border-amber-300/80 dark:border-amber-700/70 px-3.5 py-2.5 text-xs text-amber-900 dark:text-amber-200 flex items-start gap-2">
+                <AlertCircle className="size-4 shrink-0 mt-0.5 text-amber-600 dark:text-amber-400" />
+                <span>
+                  {L(
+                    'This online ticket expired 2 hours after the booked time because it was not checked in at the office. Please book a new ticket.',
+                    'कार्यालयमा उपस्थिति दर्ता नभएकोले यो अनलाइन टोकन बुक समयको २ घण्टापछि म्याद समाप्त भयो। कृपया नयाँ टोकन बुक गर्नुहोस्।'
+                  )}
+                </span>
+              </div>
+            )}
 
             {/* Live Waiting & Arrival Time Strip */}
             <div className="grid grid-cols-2 sm:grid-cols-3 gap-2.5 sm:gap-3">
@@ -544,13 +603,13 @@ export default function OnlineTicketCard({
                   <span>{L('Suggested Arrival Time', 'कार्यालय पुग्ने समय')}</span>
                 </div>
                 <div className="text-lg sm:text-xl font-extrabold text-emerald-900 dark:text-emerald-200 mt-1 tabular-nums">
-                  {formatLocalTime(activeTicket.suggestedArrivalAt, isNe)}
+                  {formatArrivalTime(activeTicket.suggestedArrivalAt, isNe)}
                 </div>
                 {activeTicket.estimatedTurnAt && (
                   <div className="text-[11px] text-emerald-800/80 dark:text-emerald-300/80 mt-0.5">
                     {L(
-                      `Est. turn: ${formatLocalTime(activeTicket.estimatedTurnAt, false)} (${activeTicket.arrivalBufferMinutes ?? 10}m buffer)`,
-                      `अनुमानित पालो: ${formatLocalTime(activeTicket.estimatedTurnAt, true)}`
+                      `Est. turn: ${formatArrivalTime(activeTicket.estimatedTurnAt, false)} (${activeTicket.arrivalBufferMinutes ?? 10}m buffer)`,
+                      `अनुमानित पालो: ${formatArrivalTime(activeTicket.estimatedTurnAt, true)}`
                     )}
                   </div>
                 )}
@@ -559,25 +618,25 @@ export default function OnlineTicketCard({
 
             {/* Ticket Actions */}
             <div className="flex flex-col sm:flex-row sm:flex-wrap items-stretch sm:items-center gap-2.5 pt-1">
-              {!isTerminalTicket && !activeTicket.checkedIn && (
-                <button
-                  type="button"
-                  disabled={busy !== null}
-                  onClick={handleCheckIn}
-                  className="btn btn-sm h-11 sm:h-9 px-3.5 bg-emerald-600 hover:bg-emerald-500 border-0 text-white rounded-xl font-semibold text-xs gap-1.5 w-full sm:w-auto"
-                >
-                  {busy === 'checkin' ? <Loader2 className="size-3.5 animate-spin" /> : <MapPinCheck className="size-3.5" />}
-                  <span>{L("I've Arrived at Office", 'म कार्यालयमा आइपुगें')}</span>
-                </button>
-              )}
-
               <button
                 type="button"
-                onClick={handleDownloadPass}
+                onClick={() =>
+                  openOfficialReceiptPage({
+                    ticket: activeTicket,
+                    payment: matchingPayment,
+                    categoryTitle:
+                      activeTicket?.category === category ? activeChecklist?.categoryTitle : undefined,
+                    departmentCode: activeTicket?.departmentCode || service
+                  })
+                }
                 className="btn btn-sm h-11 sm:h-9 px-3.5 bg-base-100 hover:bg-base-200 border border-base-300 rounded-xl font-semibold text-xs gap-1.5 w-full sm:w-auto"
               >
-                <Download className="size-3.5" />
-                <span>{L('Download Pass', 'पास डाउनलोड')}</span>
+                <QrCode className="size-3.5" />
+                <span>
+                  {activeTicket.paymentStatus === 'PAID' || matchingPayment?.receiptId
+                    ? L('View Official Receipt (QR)', 'आधिकारिक रसिद (QR)')
+                    : L('Official Pass & Receipt (QR)', 'आधिकारिक पास र रसिद (QR)')}
+                </span>
               </button>
 
               {activeTicket.status === 'WAITING' && (
@@ -762,6 +821,15 @@ export default function OnlineTicketCard({
                           `अनुमानित प्रतीक्षा ~${num(activeDept.estimatedWaitMinutes)} मिनेट`
                         )
                       : L('Counters currently paused', 'काउन्टर हाल बन्द')}
+                  </span>
+                </div>
+                <div className="flex items-start sm:items-center gap-2 text-[11px] text-amber-700 dark:text-amber-300">
+                  <AlertCircle className="size-3.5 shrink-0 mt-0.5 sm:mt-0" />
+                  <span className="leading-snug">
+                    {L(
+                      'Online tickets expire 2 hours after the booked time if not checked in at the office. Office hours: 9:00 AM – 4:00 PM.',
+                      'कार्यालयमा उपस्थिति दर्ता नभएमा अनलाइन टोकन बुक समयको २ घण्टापछि स्वतः म्याद समाप्त हुन्छ। कार्यालय समय: बिहान ९:०० – दिउँसो ४:००।'
+                    )}
                   </span>
                 </div>
               </div>

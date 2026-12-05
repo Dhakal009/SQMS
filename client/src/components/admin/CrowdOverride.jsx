@@ -4,11 +4,41 @@ import { api } from '../../services/api.js';
 import { useLanguage } from '../../context/LanguageContext.jsx';
 
 const CROWD_OPTIONS = [
-  { key: 'auto', en: 'Auto', ne: 'स्वचालित', activeCls: 'bg-primary hover:bg-primary/90 border-primary text-primary-content' },
-  { key: 'low', en: 'Low', ne: 'कम', activeCls: 'bg-emerald-600 hover:bg-emerald-500 border-emerald-600 text-white' },
-  { key: 'moderate', en: 'Moderate', ne: 'मध्यम', activeCls: 'bg-amber-500 hover:bg-amber-400 border-amber-500 text-amber-950' },
-  { key: 'high', en: 'High', ne: 'उच्च', activeCls: 'bg-orange-600 hover:bg-orange-500 border-orange-600 text-white' },
-  { key: 'veryhigh', en: 'Very High', ne: 'अति उच्च', activeCls: 'bg-red-600 hover:bg-red-500 border-red-600 text-white' }
+  {
+    key: 'auto',
+    en: 'Auto',
+    ne: 'स्वचालित',
+    dotCls: 'bg-primary',
+    activeCls: 'bg-primary/12 text-primary dark:text-sky-300 border-primary/35 ring-1 ring-primary/20'
+  },
+  {
+    key: 'low',
+    en: 'Low',
+    ne: 'कम',
+    dotCls: 'bg-emerald-500',
+    activeCls: 'bg-emerald-500/12 text-emerald-700 dark:text-emerald-300 border-emerald-500/35 ring-1 ring-emerald-500/20'
+  },
+  {
+    key: 'moderate',
+    en: 'Moderate',
+    ne: 'मध्यम',
+    dotCls: 'bg-amber-500',
+    activeCls: 'bg-amber-500/12 text-amber-800 dark:text-amber-300 border-amber-500/35 ring-1 ring-amber-500/20'
+  },
+  {
+    key: 'high',
+    en: 'High',
+    ne: 'उच्च',
+    dotCls: 'bg-orange-500',
+    activeCls: 'bg-orange-500/12 text-orange-700 dark:text-orange-300 border-orange-500/35 ring-1 ring-orange-500/20'
+  },
+  {
+    key: 'veryhigh',
+    en: 'Very High',
+    ne: 'अति उच्च',
+    dotCls: 'bg-red-500',
+    activeCls: 'bg-red-500/12 text-red-700 dark:text-red-300 border-red-500/35 ring-1 ring-red-500/20'
+  }
 ];
 
 const NE_DIGITS = { '०': '0', '१': '1', '२': '2', '३': '3', '४': '4', '५': '5', '६': '6', '७': '7', '८': '8', '९': '9' };
@@ -120,24 +150,25 @@ export default function CrowdOverride({
               key={opt.key}
               type="button"
               onClick={() => setCrowdMode(opt.key)}
-              className={`btn h-8.5 rounded-xl font-semibold text-xs whitespace-nowrap active:scale-95 transition-all duration-150 ${
+              className={`btn h-9 rounded-xl font-semibold text-xs whitespace-nowrap gap-1.5 active:scale-95 transition-all duration-150 ${
                 crowdMode === opt.key
-                  ? `${opt.activeCls} shadow-sm`
-                  : 'bg-base-100 hover:bg-base-200 border border-base-300 text-base-content/80'
+                  ? `${opt.activeCls}`
+                  : 'bg-base-100 hover:bg-base-200/80 border border-base-300 text-base-content/75'
               }`}
             >
-              {L(opt.en, opt.ne)}
+              <span className={`size-2 rounded-full shrink-0 ${opt.dotCls}`} />
+              <span>{L(opt.en, opt.ne)}</span>
             </button>
           ))}
         </div>
       </div>
 
-      <div className="flex items-center gap-3 pt-0.5">
+      <div className="flex items-center gap-3 pt-1">
         <button
           type="button"
           disabled={saving || !activeDeptData}
           onClick={handleSaveManual}
-          className="btn h-9 btn-primary rounded-xl font-semibold text-xs gap-2 shadow-sm"
+          className="btn h-9 btn-soft btn-primary border border-primary/25 rounded-xl font-semibold text-xs gap-2"
         >
           {saving ? (
             <Loader2 className="size-3.5 animate-spin" />

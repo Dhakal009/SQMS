@@ -18,11 +18,32 @@ function formatTime(iso, isNe) {
   if (!iso) return '—';
   const d = new Date(iso);
   if (Number.isNaN(d.getTime())) return '—';
-  return d.toLocaleTimeString(isNe ? 'ne-NP' : 'en-US', {
+  const timeStr = d.toLocaleTimeString(isNe ? 'ne-NP' : 'en-US', {
     hour: 'numeric',
     minute: '2-digit',
     hour12: true
   });
+  const now = new Date();
+  const isSameDay =
+    d.getFullYear() === now.getFullYear() &&
+    d.getMonth() === now.getMonth() &&
+    d.getDate() === now.getDate();
+  if (isSameDay) return timeStr;
+
+  const tomorrow = new Date(now);
+  tomorrow.setDate(now.getDate() + 1);
+  const isTomorrow =
+    d.getFullYear() === tomorrow.getFullYear() &&
+    d.getMonth() === tomorrow.getMonth() &&
+    d.getDate() === tomorrow.getDate();
+  if (isTomorrow) {
+    return isNe ? `भोलि, ${timeStr}` : `Tomorrow, ${timeStr}`;
+  }
+  const dayStr = d.toLocaleDateString(isNe ? 'ne-NP' : 'en-US', {
+    month: 'short',
+    day: 'numeric'
+  });
+  return `${dayStr}, ${timeStr}`;
 }
 
 export default function HybridQueuePanel({

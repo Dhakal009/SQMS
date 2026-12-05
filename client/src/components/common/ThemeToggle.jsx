@@ -11,9 +11,9 @@ export default function ThemeToggle() {
       onClick={toggleTheme}
       title="Toggle Dark / Light Mode"
       aria-label="Toggle dark or light mode"
-      className="inline-flex items-center justify-center size-8 rounded-full hover:bg-white/15 text-slate-100 hover:text-white transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400 cursor-pointer"
+      className="inline-flex items-center justify-center size-8 rounded-full hover:bg-base-200 text-base-content transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/50 cursor-pointer"
     >
-      {isDark ? <Moon className="size-4 text-sky-300" /> : <Sun className="size-4 text-amber-300" />}
+      {isDark ? <Moon className="size-4 text-primary" /> : <Sun className="size-4 text-amber-500" />}
     </button>
   );
 }

@@ -140,17 +140,19 @@ export default function TerminalsManager({
   return (
     <div className="space-y-4">
       {/* Counter Roster Table */}
-      <div className="card bg-base-100 border border-base-300/80 rounded-2xl shadow-xs overflow-hidden">
-        <div className="bg-base-100 text-base-content border-b border-base-300/80 px-4 py-3 flex items-center justify-between gap-2.5 font-bold text-xs sm:text-sm">
-          <div className="flex items-center gap-2">
-            <Server className="size-4 text-base-content/60" />
+      <div className="card bg-base-100 border border-base-300/85 rounded-2xl shadow-xs overflow-hidden">
+        <div className="bg-base-100 text-base-content border-b border-base-300/80 px-4 sm:px-5 py-3.5 flex items-center justify-between gap-2.5 font-bold text-xs sm:text-sm">
+          <div className="flex items-center gap-2.5">
+            <div className="size-8 rounded-lg bg-primary/10 text-primary border border-primary/20 grid place-items-center shrink-0">
+              <Server className="size-4" />
+            </div>
             <span>
               {isNid
                 ? L('Active Counter Roster — National ID (NID)', 'सक्रिय काउन्टर तालिका — राष्ट्रिय परिचयपत्र')
                 : L('Active Counter Roster — Citizenship Division', 'सक्रिय काउन्टर तालिका — नागरिकता फाँट')}
             </span>
           </div>
-          <span className="text-[11px] font-medium text-base-content/50">
+          <span className="badge badge-sm bg-base-200 text-base-content/75 border border-base-300 py-2 px-2.5 font-semibold tabular-nums">
             {counters.length} {L('Terminals', 'टर्मिनल')}
           </span>
         </div>
@@ -232,9 +234,11 @@ export default function TerminalsManager({
       </div>
 
       {/* Counter Terminal Settings Card */}
-      <div className="card bg-base-100 border border-base-300/80 rounded-2xl shadow-xs overflow-visible">
-        <div className="bg-base-100 text-base-content border-b border-base-300/80 px-4 py-3 flex items-center gap-2 font-bold text-xs sm:text-sm rounded-t-2xl">
-          <Settings className="size-4 text-base-content/60" />
+      <div className="card bg-base-100 border border-base-300/85 rounded-2xl shadow-xs overflow-visible">
+        <div className="bg-base-100 text-base-content border-b border-base-300/80 px-4 sm:px-5 py-3.5 flex items-center gap-2.5 font-bold text-xs sm:text-sm rounded-t-2xl">
+          <div className="size-8 rounded-lg bg-primary/10 text-primary border border-primary/20 grid place-items-center shrink-0">
+            <Settings className="size-4" />
+          </div>
           <span>{L('Counter Terminal Settings', 'काउन्टर टर्मिनल सेटिङ')}</span>
         </div>
         <form onSubmit={handleApplySettings} className="p-4 space-y-3.5">

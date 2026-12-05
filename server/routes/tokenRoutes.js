@@ -7,6 +7,7 @@ const AuditLog = require('../models/AuditLog');
 const { protect, requireDepartmentAccess, JWT_SECRET } = require('../middleware/auth');
 const { enrichDepartmentTelemetry, formatTokenStr, toNeDigits } = require('./departmentRoutes');
 const {
+  computeOnlineTicketExpiry,
   getKathmanduDayKey,
   normalizeNepalPhone,
   generateBookingCode,
@@ -14,6 +15,7 @@ const {
   countPeopleAhead,
   sanitizePublicToken
 } = require('../utils/queueHelpers');
+const { expireStaleOnlineTokens } = require('../utils/ticketExpiry');
 
 const router = express.Router();
 
@@ -93,6 +95,8 @@ router.post('/book-online', async (req, res) => {
       });
     }
 
+    await expireStaleOnlineTokens(req.app.get('io'));
+
     const dayKey = getKathmanduDayKey();
 
     // Enforce 1 active ticket per phone per day
@@ -123,7 +127,7 @@ router.post('/book-online', async (req, res) => {
         departmentCode,
         dayKey,
         source: 'ONLINE',
-        status: { $ne: 'CANCELLED' }
+        status: { $nin: ['CANCELLED', 'EXPIRED'] }
       });
       if (onlineToday >= quota) {
         return res.status(409).json({
@@ -144,8 +148,14 @@ router.post('/book-online', async (req, res) => {
     const tokenStringNe = `${dept.tokenPrefixNe}-${toNeDigits(String(tokenNumber).padStart(3, '0'))}`;
     const bookingCode = generateBookingCode();
 
+    const issuedAt = new Date();
     const peopleAhead = await countPeopleAhead(departmentCode, tokenNumber, dayKey);
-    const eta = computeTokenEta({ status: 'WAITING' }, dept, peopleAhead);
+    const eta = computeTokenEta(
+      { status: 'WAITING', departmentCode, preferredTimeSlot },
+      dept,
+      peopleAhead,
+      issuedAt
+    );
 
     // Determine fee & payment status (respecting PDF fee separation)
     const feeNpr = Number(reqDoc?.feeNpr || 0);
@@ -153,6 +163,11 @@ router.post('/book-online', async (req, res) => {
     const isPayable = feeNpr > 0 && feeType !== 'FREE' && feeType !== 'VERIFY';
     const paymentStatus = isPayable ? 'UNPAID' : 'FREE';
     const paymentMethod = isPayable ? (preferredPayment === 'ONLINE' ? 'NONE' : 'COUNTER') : 'NONE';
+
+    const bookedAt = eta.bookedAt ? new Date(eta.bookedAt) : issuedAt;
+    const bookedDayKey = eta.bookedDayKey || getKathmanduDayKey(bookedAt);
+    // Ticket expiration is based on the booked time, not the booking submission time
+    const expiresAt = computeOnlineTicketExpiry(bookedAt);
 
     const tokenDoc = await Token.create({
       departmentCode,
@@ -163,11 +178,15 @@ router.post('/book-online', async (req, res) => {
       status: 'WAITING',
       source: 'ONLINE',
       dayKey,
+      bookedDayKey,
+      bookedAt,
       bookingCode,
       preferredTimeSlot,
       citizenName,
       citizenPhone,
       checkedIn: false,
+      issuedAt,
+      expiresAt,
       estimatedWaitMinutesAtBooking: eta.estimatedWaitMinutes,
       suggestedArrivalAt: eta.suggestedArrivalAt ? new Date(eta.suggestedArrivalAt) : undefined,
       paymentStatus,
@@ -214,6 +233,8 @@ router.get('/lookup', async (req, res) => {
     const rawQuery = String(req.query.query || '').trim();
     if (!rawQuery) return res.status(400).json({ error: 'Enter a booking code, token number, or mobile number.' });
 
+    await expireStaleOnlineTokens(req.app.get('io'));
+
     const dayKey = getKathmanduDayKey();
     const upper = rawQuery.toUpperCase();
     const phone = normalizeNepalPhone(rawQuery);
@@ -221,16 +242,29 @@ router.get('/lookup', async (req, res) => {
     const orClauses = [{ bookingCode: upper }, { tokenString: upper }];
     if (phone) orClauses.push({ citizenPhone: phone });
 
-    const tokenDoc = await Token.findOne({ dayKey, $or: orClauses }).sort({ createdAt: -1 });
+    const tokenDoc = await Token.findOne({
+      $and: [
+        { $or: [{ dayKey }, { bookedDayKey: dayKey }] },
+        { $or: orClauses }
+      ]
+    }).sort({ createdAt: -1 });
     if (!tokenDoc) {
       return res.status(404).json({ error: 'No ticket found for today matching that code, token, or mobile number.' });
     }
 
     const dept = await Department.findOne({ code: tokenDoc.departmentCode });
     const ahead = tokenDoc.status === 'WAITING'
-      ? await countPeopleAhead(tokenDoc.departmentCode, tokenDoc.tokenNumber, dayKey)
+      ? await countPeopleAhead(tokenDoc.departmentCode, tokenDoc.tokenNumber, tokenDoc.dayKey)
       : 0;
     const eta = computeTokenEta(tokenDoc, dept, ahead);
+
+    // Backfill bookedAt and recalculate expiresAt for legacy online tickets booked before bookedAt existed
+    if (tokenDoc.source === 'ONLINE' && tokenDoc.status === 'WAITING' && !tokenDoc.bookedAt && eta.bookedAt) {
+      tokenDoc.bookedAt = new Date(eta.bookedAt);
+      tokenDoc.bookedDayKey = eta.bookedDayKey || getKathmanduDayKey(tokenDoc.bookedAt);
+      tokenDoc.expiresAt = computeOnlineTicketExpiry(tokenDoc.bookedAt);
+      await tokenDoc.save();
+    }
 
     res.json({
       token: sanitizePublicToken(tokenDoc, eta),
@@ -244,13 +278,15 @@ router.get('/lookup', async (req, res) => {
 // POST /api/tokens/:id/check-in - Citizen ("I've Arrived") or Officer marks online ticket arrived
 router.post('/:id/check-in', async (req, res) => {
   try {
+    await expireStaleOnlineTokens(req.app.get('io'));
+
     const tokenDoc = await Token.findById(req.params.id);
     if (!tokenDoc) return res.status(404).json({ error: 'Ticket not found' });
 
     const auth = verifyCitizenOrOfficer(req, tokenDoc);
     if (!auth) return res.status(403).json({ error: 'Verification required (booking code, phone, or officer login).' });
 
-    if (tokenDoc.status === 'CANCELLED' || tokenDoc.status === 'COMPLETED') {
+    if (['CANCELLED', 'COMPLETED', 'EXPIRED'].includes(tokenDoc.status)) {
       return res.status(400).json({ error: `Cannot check in a ${tokenDoc.status.toLowerCase()} ticket.` });
     }
 
@@ -263,6 +299,14 @@ router.post('/:id/check-in', async (req, res) => {
       ? await countPeopleAhead(tokenDoc.departmentCode, tokenDoc.tokenNumber, tokenDoc.dayKey)
       : 0;
     const eta = computeTokenEta(tokenDoc, dept, ahead);
+
+    // Backfill bookedAt and recalculate expiresAt for legacy online tickets booked before bookedAt existed
+    if (tokenDoc.source === 'ONLINE' && tokenDoc.status === 'WAITING' && !tokenDoc.bookedAt && eta.bookedAt) {
+      tokenDoc.bookedAt = new Date(eta.bookedAt);
+      tokenDoc.bookedDayKey = eta.bookedDayKey || getKathmanduDayKey(tokenDoc.bookedAt);
+      tokenDoc.expiresAt = computeOnlineTicketExpiry(tokenDoc.bookedAt);
+      await tokenDoc.save();
+    }
 
     const log = await AuditLog.create({
       departmentCode: tokenDoc.departmentCode,
@@ -290,6 +334,8 @@ router.post('/:id/check-in', async (req, res) => {
 // POST /api/tokens/:id/cancel - Citizen self-cancel or Officer cancel for WAITING token
 router.post('/:id/cancel', async (req, res) => {
   try {
+    await expireStaleOnlineTokens(req.app.get('io'));
+
     const tokenDoc = await Token.findById(req.params.id);
     if (!tokenDoc) return res.status(404).json({ error: 'Ticket not found' });
 
@@ -346,6 +392,8 @@ router.get(
   requireDepartmentAccess((req) => req.query.department || req.user?.department || 'citizenship'),
   async (req, res) => {
     try {
+      await expireStaleOnlineTokens(req.app.get('io'));
+
       const departmentCode = req.query.department || req.user?.department || 'citizenship';
       const dayKey = getKathmanduDayKey();
       const [dept, activeTokens] = await Promise.all([
@@ -451,9 +499,11 @@ router.post('/issue', async (req, res) => {
   }
 });
 
-// POST /api/tokens/call-next - Call next active WAITING token (auto-skips CANCELLED), trigger chime broadcast
+// POST /api/tokens/call-next - Call next active WAITING token (auto-skips CANCELLED & EXPIRED), trigger chime broadcast
 router.post('/call-next', protect, requireDepartmentAccess(getDeptFromReq), async (req, res) => {
   try {
+    await expireStaleOnlineTokens(req.app.get('io'));
+
     const departmentCode = getDeptFromReq(req);
     const requestedCounter = Number(req.body.counterNumber || req.body.counter || (departmentCode === 'nid' ? 4 : 1));
     const dayKey = getKathmanduDayKey();
